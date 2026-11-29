@@ -25,13 +25,21 @@ function torsoGeo() {
 // Muka dilukis atas kanvas, dibalut pada kepala silinder
 const faceCache = new Map();
 // Ekspresi: "senyum" (sedia), "fokus" (sibuk), "risau" (perlu keputusan Danial)
-function faceTexture(skin, mood) {
-  const key = skin + mood;
+// v = { lashes, lips, beard } (identiti watak: bulu mata & bibir untuk perempuan, janggut)
+function faceTexture(skin, mood, v = {}) {
+  const key = skin + mood + (v.lashes ? "L" : "") + (v.lips || "") + (v.beard || "");
   if (faceCache.has(key)) return faceCache.get(key);
   const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128;
   const c = cv.getContext("2d");
   c.fillStyle = skin; c.fillRect(0, 0, 256, 128);
   const ink = "#1a1a1a";
+  // janggut pendek (dilukis dulu, di bawah mulut)
+  if (v.beard) {
+    c.fillStyle = v.beard;
+    c.beginPath(); c.moveTo(84, 66); c.quadraticCurveTo(88, 120, 128, 124); c.quadraticCurveTo(168, 120, 172, 66);
+    c.quadraticCurveTo(164, 96, 128, 98); c.quadraticCurveTo(92, 96, 84, 66); c.fill();
+    c.fillRect(108, 64, 40, 7);   // misai
+  }
   // mata
   c.fillStyle = ink;
   const eyeH = mood === "fokus" ? 6 : mood === "risau" ? 10 : 9;
@@ -47,8 +55,13 @@ function faceTexture(skin, mood) {
   else if (mood === "risau") { c.moveTo(101, 40); c.lineTo(117, 33); c.moveTo(139, 33); c.lineTo(155, 40); }
   else { c.moveTo(102, 38); c.lineTo(116, 36); c.moveTo(140, 36); c.lineTo(154, 38); }
   c.stroke();
+  if (v.lashes) {   // bulu mata
+    c.lineWidth = 3; c.beginPath();
+    for (const [x, d] of [[110, -1], [146, 1]]) { c.moveTo(x + d * 5, 46); c.lineTo(x + d * 11, 41); c.moveTo(x + d * 1, 45); c.lineTo(x + d * 4, 39); }
+    c.stroke();
+  }
   // mulut
-  c.lineWidth = 5; c.beginPath();
+  c.lineWidth = v.lips ? 7 : 5; if (v.lips) c.strokeStyle = v.lips; c.beginPath();
   if (mood === "fokus") { c.moveTo(118, 82); c.lineTo(138, 82); }
   else if (mood === "risau") { c.moveTo(112, 86); c.quadraticCurveTo(120, 78, 128, 84); c.quadraticCurveTo(136, 90, 144, 82); }
   else c.arc(128, 72, 20, 0.15 * Math.PI, 0.85 * Math.PI);
@@ -76,6 +89,14 @@ function hair(style, color, accent) {
     chin.rotation.set(Math.PI / 2 + 0.15, Math.PI, 0); g.add(chin);
     // pin kecil warna jenama
     g.add(mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: accent }), 0.14, -0.08, 0.12));
+    return g;
+  }
+  if (style === "ekor-kuda") {   // rambut diikat tinggi + ekor kuda di belakang
+    g.add(mesh(new THREE.SphereGeometry(0.2, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat, 0, 0.08, -0.005));
+    g.add(mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 20, 1, false, 0.9, Math.PI * 2 - 1.8), mat, 0, 0.04, 0));
+    const fr = mesh(new THREE.BoxGeometry(0.3, 0.06, 0.08), mat, 0.03, 0.17, 0.15); fr.rotation.z = -0.25; g.add(fr);
+    g.add(mesh(new THREE.TorusGeometry(0.045, 0.018, 6, 14), std(accent), 0, 0.2, -0.17));   // getah rambut
+    const tail = mesh(new THREE.CylinderGeometry(0.055, 0.025, 0.36, 10), mat, 0, 0.06, -0.25); tail.rotation.x = -0.35; g.add(tail);
     return g;
   }
   if (style === "topi") {
@@ -118,7 +139,11 @@ function toVertexColor(root) {
 const HIP_STAND = 0.62;
 
 export function person(opts) {
-  const { shirt, skin = SKIN_DEFAULT, pants = "#2B3550", hairStyle = "pendek", hairColor = "#3B2618", accent = shirt, npc = false, lead = false, tie = 0x1a2238, collar = null, helmet = null, decals = [] } = opts;
+  const { shirt, skin = SKIN_DEFAULT, pants = "#2B3550", hairStyle = "pendek", hairColor = "#3B2618", accent = shirt, npc = false, lead = false, collar = null, helmet = null, decals = [],
+    gender = null, extras = [], extraColor = null } = opts;
+  const female = gender === "perempuan";
+  const tie = opts.tie !== undefined ? opts.tie : (female ? null : 0x1a2238);   // perempuan: tiada tali leher (lalai)
+  const faceV = { lashes: female, lips: female ? "#c2456b" : "", beard: extras.includes("janggut") ? hairColor : "" };
   const g = new THREE.Group();
   const body = new THREE.Group(); g.add(body);           // dinaik/turunkan bila duduk
   const skinM = std(skin), shirtM = std(shirt), pantsM = std(pants);
@@ -174,13 +199,32 @@ export function person(opts) {
   // --- kepala + rambut
   const head = new THREE.Group(); head.position.set(0, torsoY + 0.42, 0);
   const headGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.27, 28); headGeo.rotateY(Math.PI);
-  const face = new THREE.MeshStandardMaterial({ map: faceTexture(skin, "senyum"), roughness: 0.45 });
+  const face = new THREE.MeshStandardMaterial({ map: faceTexture(skin, "senyum", faceV), roughness: 0.45 });
   head.add(mesh(headGeo, [face, skinM, skinM]));
   const crown = mesh(new THREE.SphereGeometry(0.17, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), skinM, 0, 0.135, 0); crown.scale.y = 0.35; head.add(crown);
   const chinB = mesh(new THREE.SphereGeometry(0.17, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), skinM, 0, -0.135, 0); chinB.scale.y = 0.35; head.add(chinB);
   let hairG = null;
   if (hairStyle === "botak") head.add(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 16), skinM, 0, 0.2, 0));
   else { hairG = hair(hairStyle, hairColor, accent); head.add(hairG); }
+  // aksesori identiti watak
+  if (extras.includes("cermin-mata")) {
+    const fm = std(0x15171d, { roughness: 0.3, metalness: 0.4 });
+    for (const sx of [-1, 1]) {
+      const rim = mesh(new THREE.BoxGeometry(0.085, 0.06, 0.012), fm, sx * 0.072, 0.02, 0.172);
+      const lens = mesh(new THREE.BoxGeometry(0.068, 0.044, 0.006), std(0xbfe3ff, { roughness: 0.05, metalness: 0.3 }), sx * 0.072, 0.02, 0.177);
+      head.add(rim); head.add(lens);
+      const arm = mesh(new THREE.BoxGeometry(0.012, 0.012, 0.16), fm, sx * 0.165, 0.03, 0.09); head.add(arm);
+    }
+    head.add(mesh(new THREE.BoxGeometry(0.06, 0.012, 0.012), fm, 0, 0.035, 0.175));   // jambatan
+  }
+  if (extras.includes("headphone")) {
+    const hc = std(extraColor || 0x71C7A2, { roughness: 0.35 });
+    const band = mesh(new THREE.TorusGeometry(0.215, 0.022, 8, 24, Math.PI), std(0x20242e), 0, 0.02, 0.02); head.add(band);
+    for (const sx of [-1, 1]) {
+      const cup = mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 16), hc, sx * 0.205, 0.0, 0.02); cup.rotation.z = Math.PI / 2; head.add(cup);
+    }
+    head.add(mesh(new THREE.BoxGeometry(0.012, 0.012, 0.12), std(0x20242e), -0.2, -0.06, 0.09));   // mikrofon
+  }
   // topi keledar full face (pemandu F1): boleh pakai / tanggal
   let helmetG = null;
   if (helmet) {
@@ -227,7 +271,7 @@ export function person(opts) {
     const { busy = false, ph = 0, sit = 0, seatY = 0.5, walk = null, typing = false, look = 0, decision = false } = st;
     flag.visible = decision; dot.visible = !npc && !decision;
     const mood = decision ? "risau" : typing ? "fokus" : "senyum";
-    if (mood !== face.userData.mood) { face.map = faceTexture(skin, mood); face.userData.mood = mood; }
+    if (mood !== face.userData.mood) { face.map = faceTexture(skin, mood, faceV); face.userData.mood = mood; }
     if (decision) { flag.position.y = torsoY + 0.95 + Math.abs(Math.sin(t * 4 + ph)) * 0.12; flag.rotation.y = Math.sin(t * 1.5) * 0.5; }
     body.position.y = -(HIP_STAND - seatY) * sit;
     const swing = walk == null ? 0 : Math.sin(walk);

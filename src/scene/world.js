@@ -39,7 +39,10 @@ export function buildWorld(scene, offices, agents, building = {}) {
   const used = {};
   for (const a of agents) {
     const o = offices[a.office];
-    const r = person({ shirt: a.color, skin: a.look.kulit, pants: a.look.seluar, hairStyle: a.look.rambut, hairColor: a.look.warnaRambut,
+    const L = a.look, hex = v => (typeof v === "string" ? parseInt(v.replace("#", ""), 16) : v);
+    const r = person({ shirt: L.baju || a.color, skin: L.kulit, pants: L.seluar, hairStyle: L.rambut, hairColor: L.warnaRambut,
+      gender: L.jantina, extras: L.aksesori, extraColor: L.warnaAksesori, collar: L.kolar ? hex(L.kolar) : null,
+      ...(L.tali !== undefined ? { tie: L.tali === null ? null : hex(L.tali) } : {}),
       accent: "#" + o.color.toString(16).padStart(6, "0"), lead: a.lead });
     const i = used[a.office] = (used[a.office] ?? -1) + 1;
     if (o.kind === "hub") {

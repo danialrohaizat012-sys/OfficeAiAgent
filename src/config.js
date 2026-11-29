@@ -41,7 +41,8 @@ export function loadConfig() {
       color: a.warna || "#cccccc", lead: !!a.ketua,
       tasks: a.tugas && a.tugas.length ? a.tugas : ["Menunggu tugasan"],
       sampleDecisions: a.contohKeputusan || [],
-      look: { rambut: a.rambut || "pendek", warnaRambut: a.warnaRambut || "#3B2618", kulit: a.kulit || "#F6C944", seluar: a.seluar || "#2B3550" },
+      look: { rambut: a.rambut || "pendek", warnaRambut: a.warnaRambut || "#3B2618", kulit: a.kulit || "#F6C944", seluar: a.seluar || "#2B3550",
+        jantina: a.jantina || null, baju: a.baju || null, kolar: a.kolar || null, tali: a.taliLeher, aksesori: a.aksesori || [], warnaAksesori: a.warnaAksesori || null },
     });
   }
 

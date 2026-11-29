@@ -31,9 +31,12 @@
 //    pejabat: id pejabat tempat agent duduk
 //    peranan: penerangan ringkas
 //    warna  : warna baju
-//    rambut : (pilihan) "pendek", "kemas", "panjang", "topi", "tudung" atau "botak"
+//    rambut : (pilihan) "pendek", "kemas", "panjang", "ekor-kuda", "topi", "tudung" atau "botak"
 //    warnaRambut: (pilihan) warna rambut / tudung
 //    kulit, seluar: (pilihan) warna kulit (lalai kuning mainan) dan seluar
+//    jantina: (pilihan) "perempuan" = muka berbulu mata & bibir, tiada tali leher (lalai); "lelaki"
+//    baju, kolar, taliLeher: (pilihan) warna baju 3D (lalai = warna), kemeja bentuk V di bawah kot, tali leher (null = tiada)
+//    aksesori: (pilihan) senarai: "cermin-mata", "janggut", "headphone"; warnaAksesori = warna headphone
 //    tugas  : senarai tugas contoh (dipakai dalam mod "Data contoh")
 //    ketua  : (pilihan) true = ketua/pengurus venture ini (satu setiap pejabat). Ketua naik ke
 //             Pejabat CEO untuk mesyuarat dengan Nadi bila perlu (keputusan, mesyuarat pagi, dipanggil).
@@ -87,8 +90,12 @@ export default {
       tugas: ["Semak prestasi Meney & BinaLab", "Agih tugasan pagi ke Meney & BinaLab", "Semak siapa belum hantar report", "Rumus laporan harian untuk Danial"] },
 
     { id: "kront", nama: "Kront", pejabat: "command", jantina: "lelaki", pronoun: "he/him", peranan: "Strategic Advisor kepada Nadi: strategi, bisnes, riset dan perancangan", warna: "#38BDF8", rambut: "kemas", warnaRambut: "#202A38",
+      // rupa: penasihat strategi berblazer navy, kemeja putih, tali leher biru langit, cermin mata & janggut pendek
+      baju: "#1E2A44", kolar: "#F4F1E8", taliLeher: "#38BDF8", seluar: "#3A3F4B", aksesori: ["cermin-mata", "janggut"],
       tugas: ["Semak strategi kumpulan", "Analisis peluang bisnes", "Cadang keutamaan kepada Nadi"] },
-    { id: "reka-hq", nama: "Reka", pejabat: "command", jantina: "perempuan", pronoun: "she/her", peranan: "Technical Advisor kepada Nadi: teknologi, coding dan pembangunan sistem", warna: "#C28CFF", rambut: "panjang", warnaRambut: "#50366B",
+    { id: "reka-hq", nama: "Reka", pejabat: "command", jantina: "perempuan", pronoun: "she/her", peranan: "Technical Advisor kepada Nadi: teknologi, coding dan pembangunan sistem", warna: "#C28CFF", rambut: "ekor-kuda", warnaRambut: "#50366B",
+      // rupa: jurutera teknikal, rambut ekor kuda, headphone mint, tiada tali leher
+      seluar: "#2A2340", aksesori: ["headphone"], warnaAksesori: "#71C7A2",
       tugas: ["Semak roadmap teknologi", "Nilai risiko teknikal", "Cadang penyelesaian sistem kepada Nadi"] },
 
     // BinaLab
