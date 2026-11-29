@@ -21,7 +21,7 @@ export function createLife(offices, agents, { onErrand, hour = () => 12, shift =
     a.shiftOut = shift.balik + ((i * 7) % 8) * 0.15;
   });
   const onDuty = a => {
-    if (a.home.leader || a.home.standing) return true;
+    if (a.home.leader || a.home.standing || a.home.roof) return true;
     if (a.live && a.live.sibuk) return true;
     const h = hour();
     return h >= a.shiftIn && h < a.shiftOut;
@@ -36,7 +36,7 @@ export function createLife(offices, agents, { onErrand, hour = () => 12, shift =
       mode: "seated", sit: a.home.standing ? 0 : 1, sitTarget: a.home.standing ? 0 : 1, seatY: 0.5,
       timer: rand(4, 20), path: [], face: 0, walk: null, spot: null,
     };
-    if (a.home.standing) a.life.mode = "fixed";
+    if (a.home.standing || a.home.roof) a.life.mode = "fixed";   // bumbung: Joe kekal duduk di meja santai
     if (!onDuty(a)) goAway(a);
   }
 
@@ -213,6 +213,7 @@ export function createLife(offices, agents, { onErrand, hour = () => 12, shift =
   // keadaan untuk animasi figura
   function pose(a) {
     const L = a.life;
+    if (a.home.roof) return { sit: 1, seatY: 0.5, walk: null, typing: !!a.busy };
     const atDesk = L.mode === "seated" && L.sit > 0.95;
     return { sit: L.sit, seatY: L.seatY, walk: L.walk, typing: atDesk && a.busy };
   }

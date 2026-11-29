@@ -38,7 +38,7 @@ export function loadConfig() {
     if (holdIds.has(a.pejabat)) continue;   // staf venture on hold tidak dipapar sehingga dibuka semula
     agents.push({
       id: a.id, name: a.nama, office: a.pejabat, role: a.peranan || "",
-      color: a.warna || "#cccccc", lead: !!a.ketua,
+      color: a.warna || "#cccccc", lead: !!a.ketua, roof: a.lokasi === "bumbung",
       tasks: a.tugas && a.tugas.length ? a.tugas : ["Menunggu tugasan"],
       sampleDecisions: a.contohKeputusan || [],
       look: { rambut: a.rambut || "pendek", warnaRambut: a.warnaRambut || "#3B2618", kulit: a.kulit || "#F6C944", seluar: a.seluar || "#2B3550",

@@ -715,7 +715,7 @@ export function ceoSuite(plan, color, ventures) {
 }
 
 // ==================== TAMAN BUMBUNG (atas Pejabat CEO) ====================
-// Slab bumbung, dek kayu, pasu pokok di tepi, rumput, meja payung, bangku,
+// Slab bumbung, dek kayu, pasu pokok di tepi, pentas pameran kereta F1, kerusi malas, meja payung (Danial, Joe, Nadi),
 // pagar kaca dengan LED ungu dan lampu tali yang menyala waktu malam.
 export function roofGarden(plan, color) {
   const g = new THREE.Group(), W2 = plan.W / 2;
@@ -759,56 +759,40 @@ export function roofGarden(plan, color) {
     t.add(mesh(new THREE.IcosahedronGeometry(0.35, 1), leaf[1], 0.22, 1.75, 0.08));
     g.add(t);
   }
-  // ---- litar go-kart Danial (bentuk superelips) dengan rumput di tengah ----
-  const T = { cx: -0.9, cz: 0.4, rx: 2.5, rz: 1.85, hw: 0.36 };
-  const N = 160, pts = [];
-  for (let i = 0; i < N; i++) {
-    const t = i / N * PI * 2, c = Math.cos(t), sn = Math.sin(t);
-    pts.push({ x: T.cx + T.rx * Math.sign(c) * Math.sqrt(Math.abs(c)), z: T.cz + T.rz * Math.sign(sn) * Math.sqrt(Math.abs(sn)) });
+  // ---- pentas pameran kereta F1 Danial (kiri tengah): platform bulat berputar + cincin LED ----
+  const car = { x: -1.35, z: 0.3, r: 1.45 };
+  const plinth = std(0x1b1f29, { roughness: 0.35, metalness: 0.5 });
+  g.add(mesh(cyl(car.r + 0.12, car.r + 0.18, 0.1, 40), plinth, car.x, y + 0.05, car.z));
+  g.add(mesh(new THREE.TorusGeometry(car.r + 0.13, 0.018, 6, 48), basic(0x00A19B), car.x, y + 0.1, car.z).rotateX(PI / 2));
+  // papan kecil di depan pentas
+  const plaque = tex("f1plaque", 256, 64, (c2, w, h) => {
+    c2.fillStyle = "#0b0d12"; c2.fillRect(0, 0, w, h); c2.fillStyle = "#00A19B"; c2.fillRect(0, h - 5, w, 5);
+    c2.fillStyle = "#e9ecf1"; c2.font = "900 26px sans-serif"; c2.textAlign = "center"; c2.textBaseline = "middle"; c2.fillText("DANIAL · No. 1", w / 2, 30);
+  });
+  const pl = mesh(new THREE.PlaneGeometry(0.7, 0.175), pic(plaque), car.x, y + 0.2, car.z + car.r + 0.24); pl.rotation.x = -0.5; g.add(pl);
+  g.add(mesh(box(0.72, 0.2, 0.06), plinth, car.x, y + 0.1, car.z + car.r + 0.2));
+  // dua kerusi malas di belakang kiri (ruang rehat)
+  for (const k of [0, 1]) {
+    const lx = -(W2 - 1.25) + k * 0.75, lz = z0 + 0.95, lounger = grp(lx, y, lz);
+    lounger.add(mesh(box(0.42, 0.08, 1.0), std(0xeef1f6, { roughness: 0.7 }), 0, 0.22, 0));
+    const back = mesh(box(0.42, 0.06, 0.45), std(0xeef1f6, { roughness: 0.7 }), 0, 0.36, -0.42); back.rotation.x = 0.7; lounger.add(back);
+    for (const sx of [-1, 1]) for (const sz of [-0.4, 0.4]) lounger.add(mesh(box(0.03, 0.18, 0.03), rail, sx * 0.18, 0.09, sz));
+    lounger.add(mesh(box(0.38, 0.03, 0.3), std(0x0E624D, { roughness: 0.9 }), 0, 0.28, 0.25));
+    g.add(lounger);
   }
-  const norm = i => { const p0 = pts[(i - 1 + N) % N], p1 = pts[(i + 1) % N]; const dx = p1.x - p0.x, dz = p1.z - p0.z, l = Math.hypot(dx, dz); return { x: dz / l, z: -dx / l }; };
-  const ty = y + 0.014, pos = [];
-  const edge = (i, k) => { const p = pts[i % N], n = norm(i % N); return [p.x + n.x * k, p.z + n.z * k]; };
-  for (let i = 0; i < N; i++) {
-    const [ax, az] = edge(i, -T.hw), [bx, bz] = edge(i, T.hw), [cx2, cz2] = edge(i + 1, -T.hw), [dx2, dz2] = edge(i + 1, T.hw);
-    pos.push(ax, ty, az, bx, ty, bz, cx2, ty, cz2, bx, ty, bz, dx2, ty, dz2, cx2, ty, cz2);
-  }
-  const tg = new THREE.BufferGeometry(); tg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); tg.computeVertexNormals();
-  g.add(new THREE.Mesh(tg, std(0x2a2d35, { roughness: 0.95, side: THREE.DoubleSide })));
-  // rumput di tengah litar
-  const inner = new THREE.Shape(pts.map((p, i) => { const n = norm(i); return new THREE.Vector2(p.x - n.x * (T.hw + 0.02), -(p.z - n.z * (T.hw + 0.02))); }));
-  const infield = mesh(new THREE.ShapeGeometry(inner), grass, 0, y + 0.012, 0); infield.rotation.x = -PI / 2; g.add(infield);
-  // kerb merah-putih di kedua-dua tepi
-  const red = std(0xd7252c), white = std(0xf4f1e8);
-  for (let i = 0; i < N; i += 2) for (const k of [-1, 1]) {
-    const [x0, z0k] = edge(i, k * (T.hw + 0.05)), [x1, z1k] = edge(i + 2, k * (T.hw + 0.05));
-    const seg = mesh(box(0.1, 0.03, Math.hypot(x1 - x0, z1k - z0k) + 0.01), (i / 2) % 2 ? red : white, (x0 + x1) / 2, y + 0.02, (z0k + z1k) / 2);
-    seg.rotation.y = Math.atan2(x1 - x0, z1k - z0k); g.add(seg);
-  }
-  // garisan mula/tamat berpetak di hujung kanan (juga tempat pit)
-  const chk = tex("chk", 64, 16, (c2, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) { c2.fillStyle = (i + j) % 2 ? "#111" : "#fff"; c2.fillRect(i * 8, j * 8, 8, 8); } });
-  const line = mesh(new THREE.PlaneGeometry(T.hw * 2, 0.16), pic(chk), pts[0].x, y + 0.02, pts[0].z); line.rotation.x = -PI / 2; g.add(line);
-  // gantri bendera di garisan mula
-  for (const sx of [-1, 1]) g.add(mesh(cyl(0.025, 0.025, 1.3, 6), rail, pts[0].x + sx * (T.hw + 0.18), y + 0.65, pts[0].z));
-  g.add(mesh(box(T.hw * 2 + 0.4, 0.18, 0.04), std(0x091411), pts[0].x, y + 1.25, pts[0].z));
-  g.add(mesh(box(T.hw * 2 + 0.3, 0.05, 0.045), std(0xB58A4A, { metalness: 0.5, roughness: 0.3 }), pts[0].x, y + 1.25, pts[0].z));
-  // timbunan tayar di selekoh
-  const tyre = std(0x1a1a1a, { roughness: 0.9 });
-  for (const [x, z] of [[-3.55, -1.55], [-3.55, 2.35], [1.55, -1.75], [0.2, 2.75]]) for (let k = 0; k < 3; k++) {
-    const r = mesh(new THREE.TorusGeometry(0.13, 0.06, 6, 14), k % 2 ? tyre : red, x, y + 0.06 + k * 0.11, z); r.rotation.x = PI / 2; g.add(r);
-  }
-  // ---- meja mesyuarat Danial & Nadi (2 kerusi) dengan payung ----
-  const tx = 3.2, tz = 0.6;
-  g.add(mesh(cyl(0.42, 0.42, 0.04, 20), std(0xeef1f6), tx, y + 0.62, tz));
+  // ---- meja santai Danial, Joe (PA peribadi) & Nadi (3 kerusi) dengan payung ----
+  const tx = 2.7, tz = 0.6;
+  g.add(mesh(cyl(0.48, 0.48, 0.04, 24), std(0xeef1f6), tx, y + 0.62, tz));
   g.add(mesh(cyl(0.04, 0.05, 0.6, 8), rail, tx, y + 0.31, tz));
-  g.add(mesh(box(0.34, 0.02, 0.24), M.laptop(), tx - 0.05, y + 0.65, tz - 0.12));
-  const scr = mesh(box(0.34, 0.22, 0.015), M.laptop(), tx - 0.05, y + 0.76, tz - 0.02); scr.rotation.x = 0.3; g.add(scr);
-  g.add(mesh(cyl(0.04, 0.035, 0.09, 10), M.white(), tx + 0.25, y + 0.685, tz - 0.05));
-  g.add(mesh(cyl(0.04, 0.035, 0.09, 10), M.white(), tx - 0.2, y + 0.685, tz + 0.2));
+  g.add(mesh(box(0.34, 0.02, 0.24), M.laptop(), tx - 0.05, y + 0.65, tz - 0.16));
+  const scr = mesh(box(0.34, 0.22, 0.015), M.laptop(), tx - 0.05, y + 0.76, tz - 0.06); scr.rotation.x = 0.3; g.add(scr);
+  g.add(mesh(box(0.16, 0.012, 0.22), std(0x2a2f3b), tx + 0.28, y + 0.645, tz + 0.02));   // tablet Joe
+  g.add(mesh(cyl(0.04, 0.035, 0.09, 10), M.white(), tx + 0.25, y + 0.685, tz - 0.25));
+  g.add(mesh(cyl(0.04, 0.035, 0.09, 10), M.white(), tx - 0.2, y + 0.685, tz + 0.22));
   g.add(mesh(cyl(0.025, 0.025, 1.75, 8), rail, tx, y + 0.875, tz));
-  g.add(mesh(new THREE.ConeGeometry(0.85, 0.35, 8, 1, true), std(0x0E624D, { side: THREE.DoubleSide, roughness: 0.8 }), tx, y + 1.78, tz));
-  const seatD = { x: tx, z: tz - 0.65, face: 0 }, seatN = { x: tx, z: tz + 0.65, face: PI };
-  for (const st of [seatD, seatN]) { const ch = chair(st === seatD ? 0xB58A4A : color, st.x, st.z); ch.rotation.y = st.face; ch.position.y = y; g.add(ch); }
+  g.add(mesh(new THREE.ConeGeometry(0.95, 0.35, 8, 1, true), std(0x0E624D, { side: THREE.DoubleSide, roughness: 0.8 }), tx, y + 1.78, tz));
+  const seatD = { x: tx, z: tz - 0.7, face: 0 }, seatN = { x: tx, z: tz + 0.7, face: PI }, seatJ = { x: tx + 0.72, z: tz, face: -PI / 2 };
+  for (const [st, c] of [[seatD, 0xB58A4A], [seatN, color], [seatJ, 0xF2994A]]) { const ch = chair(c, st.x, st.z); ch.rotation.y = st.face; ch.position.y = y; g.add(ch); }
   // lampu tali di atas dek (menyala waktu malam)
   const bulb = nightGlow(std(0xfff1d0, { emissive: 0xffd98a, emissiveIntensity: 0.25 }), 1.6);
   const posts = [[-W2 + 0.9, z1 - 1.3], [W2 - 0.9, z1 - 1.3], [W2 - 0.9, z0 + 1.0], [-W2 + 0.9, z0 + 1.0]];
@@ -821,20 +805,22 @@ export function roofGarden(plan, color) {
       g.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), bulb, ax + (bx - ax) * f, y + 1.85 - sag, az + (bz - az) * f));
     }
   }
-  // litar (titik tengah), kerusi Danial & Nadi, lorong jalan kaki (x = 2.4) dan lobi lif bumbung
+  // pentas kereta, kerusi Danial / Nadi / Joe, lorong jalan kaki (x = 1.6) dan lobi lif bumbung
   g.userData.roof = {
-    y, track: pts, danial: seatD, nadi: seatN, aisleX: 2.4,
+    y, car, danial: seatD, nadi: seatN, joe: seatJ, aisleX: 1.6,
+    carSpot: { x: car.x + car.r + 0.35, z: car.z + 0.2, face: -PI / 2 },   // tempat Danial berdiri tengok kereta
     lobby: { x: W2 - 1.2, z: plan.backZ + 1.4 },
   };
   return g;
 }
 
 // ==================== KERETA F1 DANIAL ====================
-// Menghadap +z. Badan Heritage Emerald + jalur Legacy Brass (warna ROI), sayap putih, nombor 1.
+// Menghadap +z. Livery gaya "silver arrow" (diminta Danial 29 Nov: kereta F1 ala Mercedes):
+// badan perak metalik, karbon hitam, aksen teal. Tiada logo/nama jenama kereta sebenar; penaja = venture ROI. Nombor 1.
 export function f1Car() {
   const g = new THREE.Group();
-  const em = std(0x0E624D, { roughness: 0.35, metalness: 0.25 }), brass = std(0xB58A4A, { metalness: 0.6, roughness: 0.3 });
-  const carbon = std(0x15171d, { roughness: 0.5 }), white = std(0xF4F1E8, { roughness: 0.4 }), tyreM = std(0x111111, { roughness: 0.9 });
+  const em = std(0xDCE0E6, { roughness: 0.3, metalness: 0.25 }), brass = std(0x00A19B, { metalness: 0.3, roughness: 0.3 });
+  const carbon = std(0x15171d, { roughness: 0.5 }), white = std(0x101216, { roughness: 0.35 }), tyreM = std(0x111111, { roughness: 0.9 });
   g.add(mesh(box(0.44, 0.03, 1.45), carbon, 0, 0.05, -0.05));                 // lantai / plank
   g.add(mesh(box(0.26, 0.16, 0.85), em, 0, 0.15, 0.12));                      // monocoque
   const nose = mesh(box(0.14, 0.08, 0.5), em, 0, 0.13, 0.75); nose.rotation.x = 0.08; g.add(nose);

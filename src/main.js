@@ -94,7 +94,7 @@ canvas.addEventListener("pointerup", e => {
   if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(world.pickables, false)[0];
-  if (hit && hit.object.userData.danial) { danialP.say("👋 Danial Rohaizat · CEO ROI Resources"); ui.toast("Danial Rohaizat · CEO ROI Resources (litar F1 bumbung)"); return; }
+  if (hit && hit.object.userData.danial) { danialP.say("👋 Danial Rohaizat · CEO ROI Resources"); ui.toast("Danial Rohaizat · CEO ROI Resources (taman bumbung)"); return; }
   if (hit) { select(hit.object.userData.agent, true); return; }
   // tekan bangunan / papan tanda: zum ke pejabat itu
   const b = ray.intersectObjects(Object.values(world.officeGroups), true)[0];
@@ -112,6 +112,7 @@ const officeHex = a => "#" + OFFICES[a.office].color.toString(16).padStart(6, "0
 // Report: sampul terbang dari meja agent ke lif, lif bawa naik ke tingkat CEO, kemudian terbang ke Nadi
 const lift = world.lift;
 function flyReport(a) {
+  if (a.home.roof) { if (danialP) danialP.say(`📨 Terima kasih, ${a.name}.`); return; }   // Joe lapor terus kepada Danial
   if (!leader || a === leader) return;
   const received = () => { leader.bubble.querySelector("span").textContent = `📨 Report dari ${a.name} diterima`; showBubble(leader); };
   if (reduce) { received(); return; }
@@ -292,6 +293,7 @@ const meetings = createMeetings({
 // selepas mesyuarat, Nadi naik ke bumbung bawa cadangan kepada Danial
 function decisionMeeting(a) {
   const text = a.decision;
+  if (a.home.roof) { if (danialP) danialP.say(`🤔 ${a.name}: ${text}`); return; }   // Joe terus kepada Danial (hal peribadi, bukan melalui Nadi)
   if (a.home.leader) { meetings.escalate(text); return; }
   if (!meetings.call([a.office], `Sediakan cadangan untuk Danial: ${text}`, () => meetings.escalate(`${OFFICES[a.office].short}: ${text}`))) meetings.escalate(`${OFFICES[a.office].short}: ${text}`);
 }
@@ -311,6 +313,7 @@ setInterval(() => {
 }, 45000);
 document.getElementById("sMeet").onclick = () => {
   const a = ui.selected; if (!a) return;
+  if (a.home.roof) { ui.toast(`${a.name} PA peribadi Danial, tidak hadir mesyuarat bisnes.`); return; }
   const ok = a.home.leader ? meetings.call([], "Mesyuarat dipanggil oleh Danial: kemas kini semua venture")
     : meetings.call([a.office], `Danial minta kemas kini ${OFFICES[a.office].short}`);
   if (!ok) ui.toast("Ketua belum masuk kerja atau sedang balik. Cuba lagi waktu pejabat.");

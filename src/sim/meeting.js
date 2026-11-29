@@ -10,6 +10,7 @@ export function createMeetings({ offices, agents, life, lift, danial, danialCtl,
   const hubKey = Object.keys(offices).find(k => offices[k].kind === "hub");
   const hub = offices[hubKey], M = hub.meet;
   const nadi = agents.find(a => a.home.leader);
+  const joe = agents.find(a => a.home.roof);   // PA peribadi Danial di bumbung
   const leaderOf = key => agents.find(a => a.office === key && a.lead);
   const ventures = Object.entries(offices).filter(([, o]) => o.kind === "office" && o.nadiLead);   // mesyuarat "semua" = pejabat fokus Nadi sahaja
   let state = null, pending = [], lastEnd = -1e9, clock = 0;
@@ -85,12 +86,13 @@ export function createMeetings({ offices, agents, life, lift, danial, danialCtl,
         [nadi, `📝 Danial, perlu keputusan: ${T.text}`],
         [danial, "🤔 Baik, saya semak cadangan ini."],
         [nadi, "👍 Saya tunggu keputusan di dashboard."],
+        ...(joe ? [[joe, "📒 Saya letak dalam senarai tindakan Danial."]] : []),
       ]; }
     } else if (T.phase === "talk") {
       if (T.said < T.lines.length && T.t >= T.said * LINE_GAP) { const [a, text] = T.lines[T.said++]; say(a, text); }
       if (T.said >= T.lines.length && T.t > T.lines.length * LINE_GAP + 1) {
         if (!reduce) life.dismiss(nadi, 1.2);
-        if (danialCtl) { danialCtl.release(); say(danial, "🏎️ Sambung pusing!"); }
+        if (danialCtl) { danialCtl.release(); say(danial, "👍 Terima kasih, Nadi."); }
         onLog(nadi, `Jumpa Danial di bumbung: ${T.text}`);
         trip = null; lastEnd = clock;
       }

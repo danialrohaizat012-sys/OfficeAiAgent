@@ -49,7 +49,8 @@ export function rumus(statuses, config, now) {
     }
   }
   // agent lain di hab (selain Nadi)
-  for (const a of (config.agent || []).filter(x => x.id !== lead && !statuses[x.id] && (config.pejabat || []).find(o => o.id === x.pejabat && o.jenis === "hab"))) belum.push(a.nama);
+  // (Joe dan staf lain di bumbung = hal peribadi Danial, bukan dalam laporan bisnes Nadi)
+  for (const a of (config.agent || []).filter(x => x.id !== lead && x.lokasi !== "bumbung" && !statuses[x.id] && (config.pejabat || []).find(o => o.id === x.pejabat && o.jenis === "hab"))) belum.push(a.nama);
 
   L.push("", `⚠ PERLU KEPUTUSAN DANIAL (${keputusan.length})`);
   L.push(...(keputusan.length ? keputusan.map(k => "• " + k) : ["• Tiada. 👍"]));

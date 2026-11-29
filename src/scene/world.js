@@ -44,8 +44,13 @@ export function buildWorld(scene, offices, agents, building = {}) {
       gender: L.jantina, extras: L.aksesori, extraColor: L.warnaAksesori, collar: L.kolar ? hex(L.kolar) : null,
       ...(L.tali !== undefined ? { tie: L.tali === null ? null : hex(L.tali) } : {}),
       accent: "#" + o.color.toString(16).padStart(6, "0"), lead: a.lead });
-    const i = used[a.office] = (used[a.office] ?? -1) + 1;
-    if (o.kind === "hub") {
+    const i = a.roof ? -1 : (used[a.office] = (used[a.office] ?? -1) + 1);
+    if (a.roof && o.roof) {
+      // staf bumbung (Joe, PA peribadi Danial): duduk di meja santai taman bumbung
+      const S = o.roof.joe;
+      r.position.set(S.x, o.roof.y, S.z); r.rotation.y = S.face;
+      a.home = { x: S.x, z: S.z, y: o.roof.y, face: S.face, roof: true };
+    } else if (o.kind === "hub") {
       // Nadi (Virtual CEO) duduk di meja eksekutif; agent hab lain berdiri di sebelah
       const seat = o.ceoSeat || { x: 0, z: -1.5 };
       if (i === 0) { r.position.set(seat.x, 0, seat.z); a.home = { x: seat.x, z: seat.z, leader: true }; }

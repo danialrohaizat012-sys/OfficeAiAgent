@@ -41,6 +41,8 @@
 //    ketua  : (pilihan) true = ketua/pengurus venture ini (satu setiap pejabat). Ketua naik ke
 //             Pejabat CEO untuk mesyuarat dengan Nadi bila perlu (keputusan, mesyuarat pagi, dipanggil).
 //    senyapSelepasJam: (pilihan) Nadi beri amaran kalau agent ini tiada laporan lebih dari N jam
+//    lokasi : (pilihan) "bumbung" = duduk di meja santai taman bumbung bersama Danial (cth Joe, PA peribadi).
+//             Lapor terus kepada Danial; tidak masuk laporan bisnes Nadi dan tidak hadir mesyuarat.
 //    contohKeputusan: (pilihan) contoh perkara yang perlu keputusan Danial (mod "Data contoh")
 //
 //  Susunan agent di bawah = susunan dalam roster dan meja.
@@ -86,7 +88,7 @@ export default {
 
   agent: [
     // Command
-    { id: "nadi", nama: "Nadi", pejabat: "command", peranan: "Virtual CEO ROI Resources: lead Meney Gaming & BinaLab (fokus semasa), agih kerja dan rumus laporan", warna: "#9AA8FF", rambut: "kemas", warnaRambut: "#2A1B12",
+    { id: "nadi", nama: "Nadi", pejabat: "command", peranan: "Virtual CEO & PA bisnes Danial: lead Meney Gaming & BinaLab (fokus semasa), agih kerja dan rumus laporan", warna: "#9AA8FF", rambut: "kemas", warnaRambut: "#2A1B12",
       tugas: ["Semak prestasi Meney & BinaLab", "Agih tugasan pagi ke Meney & BinaLab", "Semak siapa belum hantar report", "Rumus laporan harian untuk Danial"] },
 
     { id: "kront", nama: "Kront", pejabat: "command", jantina: "lelaki", pronoun: "he/him", peranan: "Strategic Advisor kepada Nadi: strategi, bisnes, riset dan perancangan", warna: "#38BDF8", rambut: "kemas", warnaRambut: "#202A38",
@@ -97,6 +99,14 @@ export default {
       // rupa: jurutera teknikal, rambut ekor kuda, headphone mint, tiada tali leher
       seluar: "#2A2340", aksesori: ["headphone"], warnaAksesori: "#71C7A2",
       tugas: ["Semak roadmap teknologi", "Nilai risiko teknikal", "Cadang penyelesaian sistem kepada Nadi"] },
+
+    // Joe: PA PERIBADI Danial (bukan bisnes). Duduk bersama Danial di taman bumbung.
+    // Urus kewangan peribadi & hal harian Danial; lapor terus kepada Danial, tidak melalui Nadi
+    // dan tidak masuk laporan bisnes Nadi. lokasi "bumbung" = duduk di meja santai bumbung.
+    { id: "joe", nama: "Joe", pejabat: "command", lokasi: "bumbung", peranan: "PA peribadi Danial: kewangan peribadi & hal harian (bukan bisnes)",
+      warna: "#F2994A", baju: "#F2994A", kolar: "#F4F1E8", taliLeher: null, seluar: "#3B3F4A", rambut: "kemas", warnaRambut: "#2A1B12",
+      contohKeputusan: ["Pindah RM500 ke simpanan kecemasan bulan ini?", "Bil telefon jatuh tempoh esok: bayar sekarang?"],
+      tugas: ["Semak bil & komitmen bulan ini", "Kemas kini bajet & simpanan peribadi", "Ingatkan janji temu & hal keluarga", "Susun jadual peribadi minggu ini"] },
 
     // BinaLab
     { id: "bina", nama: "Hakim",   // id kekal "bina" (dipakai Apps Script); nama paparan ditukar 29 Nov 2026
