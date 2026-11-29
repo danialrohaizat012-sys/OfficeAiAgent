@@ -127,11 +127,11 @@ Jawapan `{"ok":true,...}` = berjaya. Dashboard mod Hidup kemas kini dalam ~20 sa
 
 | Agent | Di mana | Apa | Panduan |
 |---|---|---|---|
-| **Bina** | Google Apps Script (akaun Danial) | Setiap hari 8:00 pagi: ringkasan tracker prospek MY + Global | `agents/bina/CARA-PASANG.md` |
+| **Hakim** (id `bina`) | Google Apps Script (akaun Danial) | Setiap hari 8:00 pagi: ringkasan tracker prospek MY + Global | `agents/bina/CARA-PASANG.md` |
 | **Lina + Faris** | Google Apps Script "Meney – Markas" | Setiap jam 9 pagi–11 malam: jualan, untung, tunai, repair (Firebase POS, baca sahaja) | `agents/meney/CARA-PASANG.md` |
 | **Nadi** | Vercel Cron (`api/nadi.js`, `vercel.json`) | Setiap pagi ~8:30: rumus report semua agent + senarai perlu keputusan + agent senyap; dihantar ke Telegram Danial | perlu `CRON_SECRET` di Vercel |
 | **Syafiq** (GilaPips) | Google Apps Script "GilaPips – Markas" | Setiap 3 jam: jumlah ahli, ahli baru, permintaan pengesahan menunggu (Firestore `gilapips`, kiraan sahaja) | `agents/gilapips/CARA-PASANG.md` |
-| **Telegram Bot** | `api/telegram.js` + Apps Script | Nadi → Danial (laporan pagi, keputusan dengan butang Setuju/Tolak), Faris → Amirul (follow-up repair + WhatsApp), Bina → Fakhri (5 prospek + WhatsApp) | `agents/TELEGRAM.md` |
+| **Telegram Bot** | `api/telegram.js` + Apps Script | Nadi → Danial (laporan pagi, keputusan dengan butang Setuju/Tolak), Faris → Amirul (follow-up repair + WhatsApp), Hakim → Fakhri (5 prospek + WhatsApp) | `agents/TELEGRAM.md` |
 
 Agent lain masih guna data contoh sehingga disambung. Agent boleh hantar `angka` (maks 8 nombor ringkas) bersama status: dipapar di dinding skrin Pejabat CEO; `transaksiHari` Lina cetus pelanggan 3D masuk Meney.
 
@@ -162,7 +162,7 @@ src/ui/ui.js         tab, roster, panel detail, gelembung, notis
 src/live/live.js     mod Hidup: baca /api, kod akses
 src/sim/             data contoh, pekerja berjalan, pelanggan Meney
 api/                 backend (Vercel Functions + Upstash Redis)
-agents/bina/         skrip Apps Script agent Bina + panduan
+agents/bina/         skrip Apps Script agent Hakim + panduan
 logos/               logo BinaLab dan Meney (SVG)
 prototaip/           prototaip asal (rujukan sahaja)
 ```

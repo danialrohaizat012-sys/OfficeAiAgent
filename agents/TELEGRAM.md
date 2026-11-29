@@ -4,7 +4,7 @@ Selepas disambung:
 - **Nadi → Danial**: ringkasan pagi setiap hari 8:30 pagi.
 - **Perlu keputusan → Danial**: notis serta-merta dengan butang **✅ Setuju / ❌ Tolak / 🕐 Bincang nanti**. Tekan butang → status dalam Markas dikemas kini, Danial di bumbung 3D beri reaksi.
 - **Faris → Amirul**: senarai repair siap belum diambil + tunggu kelulusan, dengan butang **📲 WhatsApp** (draf mesej; Amirul semak dan tekan Send dari telefon Meney). Sekali sehari selepas 10 pagi.
-- **Bina → Fakhri**: 5 prospek untuk dihubungi hari ini, dengan butang **📲 WhatsApp** (draf). Setiap pagi 8:00.
+- **Hakim → Fakhri**: 5 prospek untuk dihubungi hari ini, dengan butang **📲 WhatsApp** (draf). Setiap pagi 8:00.
 - Arahan bot untuk Danial: `/laporan`, `/keputusan`.
 
 Nombor telefon pelanggan & prospek pergi **terus** dari Apps Script ke Telegram Amirul / Fakhri. Ia **tidak** disimpan di Markas.
@@ -46,7 +46,7 @@ Danial, Amirul dan Fakhri buka bot dalam Telegram dan tekan **Start**. Bot balas
 |---|---|---|
 | Danial | Vercel → Environment Variables (kemudian Redeploy) | `TELEGRAM_CHAT_DANIAL` |
 | Amirul | Apps Script **Meney – Markas** → Script Properties | `TELEGRAM_CHAT_AMIRUL` + `TELEGRAM_BOT_TOKEN` |
-| Fakhri | Apps Script **Bina** → Script Properties | `TELEGRAM_CHAT_FAKHRI` + `TELEGRAM_BOT_TOKEN` |
+| Fakhri | Apps Script **Bina – Markas** (agent Hakim) → Script Properties | `TELEGRAM_CHAT_FAKHRI` + `TELEGRAM_BOT_TOKEN` |
 
 ## 5. Kemas kini kod Apps Script
 Tampal semula **seluruh** `agents/meney/Code.gs` dan `agents/bina/Code.gs` ke projek Apps Script masing-masing (kod baharu hantar angka ke dinding skrin CEO + mesej Telegram).
@@ -54,8 +54,8 @@ Tampal semula **seluruh** `agents/meney/Code.gs` dan `agents/bina/Code.gs` ke pr
 ## 6. Uji
 - Markas → **📋 Laporan** → **📨 Hantar ke Telegram** → Danial terima laporan.
 - Apps Script Meney → Run **`ujiTelegramFaris`** → Amirul terima senarai repair.
-- Apps Script Bina → Run **`ujiTelegramBina`** → Fakhri terima 5 prospek.
+- Apps Script Bina – Markas → Run **`ujiTelegramBina`** → Fakhri terima 5 prospek.
 - Semak `/api/health`: `TELEGRAM_BOT_TOKEN: ada`, `TELEGRAM_CHAT_DANIAL: ada`.
 
-## Untuk Bina → Fakhri lebih tepat
-Tambah 2 lajur dalam tracker Malaysia (semua tab Prospect): **`Last Contact`** dan **`Next Follow-up`** (tarikh). Bina pilih prospek ikut tarikh follow-up. Tanpa lajur ini, Bina pilih lead yang belum pernah dihubungi.
+## Untuk Hakim → Fakhri lebih tepat
+Tambah 2 lajur dalam tracker Malaysia (semua tab Prospect): **`Last Contact`** dan **`Next Follow-up`** (tarikh). Hakim pilih prospek ikut tarikh follow-up. Tanpa lajur ini, Bina pilih lead yang belum pernah dihubungi.

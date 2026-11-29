@@ -99,7 +99,8 @@ export default {
       tugas: ["Semak roadmap teknologi", "Nilai risiko teknikal", "Cadang penyelesaian sistem kepada Nadi"] },
 
     // BinaLab
-    { id: "bina", nama: "Bina", pejabat: "binalab", ketua: true, peranan: "Pipeline dan prospek", warna: "#4CC26C", senyapSelepasJam: 26, rambut: "pendek",
+    { id: "bina", nama: "Hakim",   // id kekal "bina" (dipakai Apps Script); nama paparan ditukar 29 Nov 2026
+      pejabat: "binalab", ketua: true, peranan: "Pipeline dan prospek", warna: "#4CC26C", senyapSelepasJam: 26, rambut: "pendek",
       contohKeputusan: ["Prospek minta diskaun 15% untuk quotation sistem stok", "2 lead automotive AS: hubungi dulu yang mana?"],
       tugas: ["Kemas kini 5 prospek baru", "Tanda deal yang perlu follow-up", "Kira nilai pipeline minggu ini"] },
     { id: "riza", nama: "Riza", pejabat: "binalab", peranan: "Riset pasaran", warna: "#2FC1B0", rambut: "kemas", warnaRambut: "#5A3A22",

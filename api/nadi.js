@@ -6,7 +6,7 @@
 //   • Agent / Terminal, header Authorization: Bearer <MARKAS_AGENT_KEY>
 //
 // Nadi TIDAK baca Google Sheet atau Firebase. Ia hanya baca report yang dah dihantar
-// oleh agent lain (Bina, Lina, Faris...) dan tulis satu ringkasan.
+// oleh agent lain (Hakim, Lina, Faris...) dan tulis satu ringkasan.
 // Pagi (Cron) ringkasan juga dihantar ke Telegram Danial kalau TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_DANIAL ada.
 
 import crypto from "node:crypto";

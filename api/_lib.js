@@ -1,7 +1,7 @@
 // Fungsi kongsi untuk API Markas (fail bermula "_" tidak jadi laluan API).
 //
 // Rahsia (Vercel → Settings → Environment Variables), JANGAN letak dalam kod:
-//   MARKAS_AGENT_KEY  : kunci untuk agent (Bina, Lina...) hantar status
+//   MARKAS_AGENT_KEY  : kunci untuk agent (Hakim, Lina...) hantar status
 //   MARKAS_VIEW_CODE  : kod akses untuk dashboard baca data hidup
 // Diisi automatik bila Upstash disambung di Vercel:
 //   KV_REST_API_URL + KV_REST_API_TOKEN  (atau UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN)

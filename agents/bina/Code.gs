@@ -12,7 +12,7 @@
 //   TELEGRAM_BOT_TOKEN   (pilihan) token bot Markas dari @BotFather
 //   TELEGRAM_CHAT_FAKHRI (pilihan) Chat ID Fakhri (bot beri bila Fakhri tekan Start)
 //
-// Bina → Fakhri (Telegram, pilihan): setiap pagi Bina hantar 5 prospek untuk dihubungi
+// Hakim → Fakhri (Telegram, pilihan): setiap pagi Hakim hantar 5 prospek untuk dihubungi
 // hari ini, dengan butang WhatsApp (draf mesej; Fakhri semak & tekan Send). Nama & telefon
 // prospek pergi TERUS dari Google ke Telegram Fakhri sahaja; TIDAK dihantar ke Markas.
 // Pilihan prospek: lajur "Next Follow-up" ≤ hari ini dahulu; kalau tiada lajur itu,
@@ -20,7 +20,7 @@
 //
 // Fungsi untuk dijalankan:
 //   ujiBina()        sekali, untuk uji (lihat Execution log)
-//   pasangJadual()   sekali, untuk Bina jalan setiap pagi 8:00
+//   pasangJadual()   sekali, untuk Hakim jalan setiap pagi 8:00
 //   jalankanBina()   kerja harian (dipanggil oleh jadual)
 //   ujiTelegramBina() hantar 5 prospek ke Fakhri sekarang (uji Telegram)
 
@@ -55,7 +55,7 @@ function ujiTelegramBina() {
   Logger.log("Dihantar ke Telegram Fakhri.");
 }
 
-// ---------------------------------------------------------------- Telegram (Bina → Fakhri)
+// ---------------------------------------------------------------- Telegram (Hakim → Fakhri)
 
 // Pilih N prospek untuk dihubungi hari ini (tiada panggilan Google; boleh diuji)
 function pilihHubungi_(tabs, hariIni, n) {
@@ -95,7 +95,7 @@ function noWa_(tel) {
 }
 
 function binaTelegram_(p, h) {
-  if (!h.senarai.length) { tg_(p, p.TELEGRAM_CHAT_FAKHRI, "📞 Bina: tiada prospek perlu dihubungi hari ini. 👍"); return; }
+  if (!h.senarai.length) { tg_(p, p.TELEGRAM_CHAT_FAKHRI, "📞 Hakim: tiada prospek perlu dihubungi hari ini. 👍"); return; }
   var L = ["📞 BINA · " + h.senarai.length + " prospek untuk dihubungi hari ini", ""];
   var butang = [];
   h.senarai.forEach(function (x, i) {
@@ -107,7 +107,7 @@ function binaTelegram_(p, h) {
     butang.push([{ text: "📲 WhatsApp " + x.nama.slice(0, 40), url: "https://wa.me/" + no + "?text=" + encodeURIComponent(mesej) }]);
   });
   L.push("");
-  if (!h.adaLajurFU) L.push("ℹ️ Tracker MY belum ada lajur \"Next Follow-up\" dan \"Last Contact\". Tambah 2 lajur ini supaya Bina boleh susun ikut tarikh follow-up.");
+  if (!h.adaLajurFU) L.push("ℹ️ Tracker MY belum ada lajur \"Next Follow-up\" dan \"Last Contact\". Tambah 2 lajur ini supaya Hakim boleh susun ikut tarikh follow-up.");
   L.push("Tekan butang → WhatsApp buka dengan draf. Semak & ubah dulu, kemudian tekan Send. Lepas hubungi, kemas kini tracker (Last Contact / Next Follow-up).");
   tg_(p, p.TELEGRAM_CHAT_FAKHRI, L.join("\n"), butang);
 }
@@ -131,7 +131,7 @@ function pasangJadual() {
     if (t.getHandlerFunction() === "jalankanBina") ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger("jalankanBina").timeBased().everyDays(1).atHour(8).inTimezone("Asia/Kuala_Lumpur").create();
-  Logger.log("Jadual dipasang: Bina akan jalan setiap hari sekitar 8:00 pagi.");
+  Logger.log("Jadual dipasang: Hakim akan jalan setiap hari sekitar 8:00 pagi.");
 }
 
 // ---------------------------------------------------------------- baca Sheet

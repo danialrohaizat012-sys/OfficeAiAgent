@@ -1,6 +1,6 @@
-# Cara pasang Bina (agent pipeline & prospek)
+# Cara pasang Hakim (agent pipeline & prospek BinaLab; id `bina`)
 
-Bina ialah Google Apps Script milik Danial. Setiap pagi, ia baca tracker prospek
+Hakim (dahulu "Bina") ialah Google Apps Script milik Danial. Setiap pagi, ia baca tracker prospek
 dan hantar **ringkasan sahaja** (angka, bukan nama atau telefon prospek) ke Markas.
 
 Masa: lebih kurang 10 minit, sekali sahaja. Buat di komputer (lebih senang daripada phone).
@@ -33,11 +33,11 @@ Masa: lebih kurang 10 minit, sekali sahaja. Buat di komputer (lebih senang darip
 3. Kali pertama Google minta kebenaran: **Review permissions** → pilih akaun → kalau keluar "Google hasn't verified this app", tekan **Advanced** → **Go to Bina – Markas** → **Allow**.
    (Ini skrip Danial sendiri; ia hanya baca Sheet dan hantar ke Markas.)
 4. Lihat **Execution log** di bawah. Kalau berjaya, keluar `Berjaya dihantar ke Markas:` dan report penuh.
-5. Buka Markas di iPhone → **● Hidup** → Bina patut tunjuk ringkasan pipeline. Tekan Bina untuk lihat report.
+5. Buka Markas di iPhone → **● Hidup** → Hakim patut tunjuk ringkasan pipeline. Tekan Hakim untuk lihat report.
 
 ## 4. Pasang jadual harian
 1. Pilih fungsi **`pasangJadual`**, tekan **▶ Run** sekali.
-2. Siap. Bina akan jalan setiap hari sekitar **8:00 pagi**.
+2. Siap. Hakim akan jalan setiap hari sekitar **8:00 pagi**.
 
 ## Kalau ada ralat
 | Mesej | Maksud |
@@ -48,5 +48,5 @@ Masa: lebih kurang 10 minit, sekali sahaja. Buat di komputer (lebih senang darip
 | `You do not have permission` / `not found` | ID Sheet salah, atau akaun ini tiada akses ke Sheet itu |
 
 
-## Telegram: Bina → Fakhri (pilihan)
+## Telegram: Hakim → Fakhri (pilihan)
 Lihat `agents/TELEGRAM.md`. Tambah Script Properties `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_FAKHRI`, kemudian Run **`ujiTelegramBina`**. Selepas itu setiap pagi Bina hantar 5 prospek untuk dihubungi kepada Fakhri, dengan butang WhatsApp (draf mesej). Untuk susunan ikut tarikh, tambah lajur **Last Contact** dan **Next Follow-up** dalam tracker Malaysia.
