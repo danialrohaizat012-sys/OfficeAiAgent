@@ -146,6 +146,7 @@ let mode = "contoh", stopSample = null, stopPoll = null, lastTx = null;
 const rm = n => "RM " + Math.round(n).toLocaleString("en-US");
 const VENTURE_KEYS = Object.keys(OFFICES).filter(k => OFFICES[k].kind === "office");
 function wallInfo(key) {
+  if (OFFICES[key].hold) return { hold: true };
   const list = AGENTS.filter(a => a.office === key), alert = list.some(a => a.decision);
   if (mode !== "hidup") return { lines: [`${list.filter(a => !a.away).length}/${list.length} di pejabat`, `${list.filter(a => a.busy).length} sedang sibuk`], alert, sample: true };
   const ang = id => { const a = AGENTS.find(x => x.id === id); return a && a.live && a.live.angka; };

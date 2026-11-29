@@ -585,6 +585,14 @@ export const GAYA = { perisian, media, pasaran, seni };
 // Kad skrin venture di dinding Pejabat CEO. info = { lines: [..maks 3], alert, sample } atau null (carta hiasan)
 function drawVentureCard(c, w, h, name, hex, info) {
   c.clearRect(0, 0, w, h);
+  if (info && info.hold) {   // venture ON HOLD: skrin malap, label kuning
+    c.fillStyle = "#0a0d14"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#3a4152"; c.fillRect(0, 0, w, 8);
+    c.fillStyle = "#6b7790"; c.font = "900 20px sans-serif"; c.textAlign = "left"; c.fillText(name.toUpperCase(), 12, 36);
+    c.fillStyle = "#F5B82E"; c.font = "900 26px sans-serif"; c.fillText("⏸ ON HOLD", 12, 74);
+    c.fillStyle = "#8b95a8"; c.font = "700 13px sans-serif"; c.fillText("Sehingga diberitahu", 12, 100);
+    return;
+  }
   c.fillStyle = info && info.alert ? "#2a0f14" : "#0e1422"; c.fillRect(0, 0, w, h);
   c.fillStyle = info && info.alert ? "#e5484d" : hex; c.fillRect(0, 0, w, 8);
   c.fillStyle = hex; c.font = "900 20px sans-serif"; c.textAlign = "left"; c.fillText(name.toUpperCase(), 12, 36);
@@ -600,8 +608,8 @@ function drawVentureCard(c, w, h, name, hex, info) {
   c.fillStyle = info && info.alert ? "#e5484d" : "#46d37a"; c.beginPath(); c.arc(w - 18, 28, 6, 0, PI * 2); c.fill();
   if (info && info.alert) { c.fillStyle = "#fff"; c.font = "900 11px sans-serif"; c.textAlign = "center"; c.fillText("!", w - 18, 32); c.textAlign = "left"; }
 }
-function ventureCard(name, hex) {
-  return tex("vc" + name + hex, 200, 120, (c, w, h) => drawVentureCard(c, w, h, name, hex, null));
+function ventureCard(name, hex, hold) {
+  return tex("vc" + name + hex, 200, 120, (c, w, h) => drawVentureCard(c, w, h, name, hex, hold ? { hold: true } : null));
 }
 // Kemas kini kad dari dashboard (mod Hidup: angka sebenar; mod contoh: ringkasan simulasi)
 export function updateVentureCard(name, hex, info) {
@@ -629,8 +637,8 @@ export function ceoSuite(plan, color, ventures) {
   ventures.forEach((v, i) => {
     const s = grp(-total / 2 + sw / 2 + i * (sw + gap), 1.15, z + 0.03);
     s.add(mesh(box(sw, 0.62, 0.04), M.dark(), 0, 0, 0));
-    s.add(mesh(new THREE.PlaneGeometry(sw - 0.06, 0.56), pic(ventureCard(v.short, hexStr(v.color))), 0, 0, 0.022));
-    s.add(mesh(box(sw, 0.03, 0.05), basic(v.color), 0, -0.33, 0));
+    s.add(mesh(new THREE.PlaneGeometry(sw - 0.06, 0.56), pic(ventureCard(v.short, hexStr(v.color), v.hold)), 0, 0, 0.022));
+    s.add(mesh(box(sw, 0.03, 0.05), basic(v.hold ? 0x3a4152 : v.color), 0, -0.33, 0));
     g.add(s);
   });
   // kredenza rendah

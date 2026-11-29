@@ -18,6 +18,10 @@
 //             "seni" (studio mural: mural, kuda-kuda, rak cat, sinki berus) atau "studio" (pejabat biasa)
 //    papanPesan: (pilihan) teks di whiteboard (studio) atau papan promo luar pintu (kedai).
 //             Baris pertama = tajuk kalau guna "\n", contoh "PROMO\nTrade-in PS5 dapat lebih".
+//    status : (pilihan) "hold" = operasi venture ditangguh buat sementara. Tingkat itu gelap (lampu tutup),
+//             papan "ON HOLD" di depan, staf tidak dipapar, Nadi tidak lead / tidak masukkan dalam laporan,
+//             dan keputusan dari agent venture itu tidak dihantar ke Telegram. Buang baris ini untuk buka semula.
+//    notaHold: (pilihan) teks kecil pada papan ON HOLD (lalai "Sehingga diberitahu").
 //    logo   : (pilihan) papan tanda atas bumbung. "fail" = SVG atau PNG dalam folder logos/. "latar" = warna papan (lalai gelap).
 //             Pilihan "ikon" dan "tulisan" (viewBox dalam SVG) = ikon di kiri, tulisan di kanan.
 //
@@ -41,16 +45,22 @@
 export default {
   tajuk: "Markas Agent",
   bangunan: { nama: "ROI RESOURCES", logo: { fail: "roi-resources-logo.svg", latar: "#F4F1E8" } },   // papan tanda bumbung menara (logo rasmi dari repo roi; latar Warm Bone)
-  subtajuk: "ROI Resources · 6 anak syarikat",
+  subtajuk: "ROI Resources · Fokus: Meney & BinaLab",
   // Waktu kerja pekerja dalam 3D (jam, waktu Malaysia; 8.5 = 8:30 pagi). Pekerja datang ikut lif
   // sekitar waktu masuk dan balik selepas waktu balik. Nadi (Virtual CEO) sentiasa ada.
   waktuKerja: { masuk: 8.5, balik: 18 },
   // Mesyuarat ketua venture dengan Nadi di Pejabat CEO. harian = jam mesyuarat pagi (9.25 = 9:15 pagi).
   mesyuarat: { harian: 9.25 },
+  // Pejabat yang Nadi lead buat masa ini (laporan harian, mesyuarat pagi, amaran agent senyap).
+  // Buang baris ini = Nadi lead semua pejabat yang tidak on hold.
+  // 29 Nov 2026: Nadi fokus Meney Gaming + BinaLab sahaja. Cipta Robo kekal buka (R&D sampingan) tetapi di luar laporan Nadi.
+  fokus: ["meney", "binalab"],
 
   pejabat: [
     { id: "command", nama: "ROI HQ", label: "Pejabat CEO ROI Resources", jenis: "hab", warna: "#8E9BFF" },   // tingkat paling atas: Nadi, Virtual CEO
     // Venture di bawah: SUSUNAN = TINGKAT, dari bawah (aras jalan) ke atas.
+    // 29 Nov 2026 (keputusan Danial): EHNAKAMA, GilaPips dan LAKAR ON HOLD sehingga diberitahu.
+    // Fokus sekarang Meney Gaming + BinaLab sahaja; Nadi lead dua pejabat ini.
     { id: "meney", nama: "Meney", label: "Pejabat Meney Gaming", jenis: "pejabat", tema: "kedai", warna: "#8DC63F",
       papanPesan: "Promo\nTrade-in PS5 anda di sini. Tanya di kaunter!",
       logo: { fail: "meney-logo-dark.svg" } },
@@ -60,21 +70,21 @@ export default {
     { id: "ciptarobo", nama: "Cipta Robo", label: "Makmal R&D Cipta Robo", jenis: "pejabat", tema: "robotik", warna: "#4FBF9F",
       papanPesan: "NURI LAB · SIMULASI\nMake NURI yours. Make NURI useful.",
       logo: { fail: "ciptarobo-logo.png", latar: "#F4F3EF" } },
-    { id: "ehnakama", nama: "Eh Nakama", label: "Studio EH NAKAMA", jenis: "pejabat", tema: "media", warna: "#D7252C",
+    { id: "ehnakama", status: "hold", nama: "Eh Nakama", label: "Studio EH NAKAMA", jenis: "pejabat", tema: "media", warna: "#D7252C",
       papanPesan: "EH NAKAMA\nDifferent stories. Same nakama.",
       logo: { fail: "ehnakama-logo.png" } },   // logo panjang (dijana dari logo bulat rasmi)
-    { id: "gilapips", nama: "GilaPips", label: "Pejabat GilaPips", jenis: "pejabat", tema: "pasaran", warna: "#D4B26A",
+    { id: "gilapips", status: "hold", nama: "GilaPips", label: "Pejabat GilaPips", jenis: "pejabat", tema: "pasaran", warna: "#D4B26A",
       papanPesan: "Ilmu Biasa.\nHasil Luar Biasa.",
       logo: { fail: "gilapips-logo.svg" } },
-    { id: "lakar", nama: "Lakar", label: "Studio LAKAR", jenis: "pejabat", tema: "seni", warna: "#C4513B",
+    { id: "lakar", status: "hold", nama: "Lakar", label: "Studio LAKAR", jenis: "pejabat", tema: "seni", warna: "#C4513B",
       papanPesan: "LAKAR\nMural custom untuk ruang yang ada cerita.",
       logo: { fail: "lakar-logo.png", latar: "#F9F4EC" } },
   ],
 
   agent: [
     // Command
-    { id: "nadi", nama: "Nadi", pejabat: "command", peranan: "Virtual CEO ROI Resources: agih kerja ke semua venture dan rumus laporan", warna: "#9AA8FF", rambut: "kemas", warnaRambut: "#2A1B12",
-      tugas: ["Semak dinding prestasi 6 anak syarikat", "Agih tugasan pagi ke setiap venture", "Semak siapa belum hantar report", "Rumus laporan harian untuk Danial"] },
+    { id: "nadi", nama: "Nadi", pejabat: "command", peranan: "Virtual CEO ROI Resources: lead Meney Gaming & BinaLab (fokus semasa), agih kerja dan rumus laporan", warna: "#9AA8FF", rambut: "kemas", warnaRambut: "#2A1B12",
+      tugas: ["Semak prestasi Meney & BinaLab", "Agih tugasan pagi ke Meney & BinaLab", "Semak siapa belum hantar report", "Rumus laporan harian untuk Danial"] },
 
     { id: "kront", nama: "Kront", pejabat: "command", jantina: "lelaki", pronoun: "he/him", peranan: "Strategic Advisor kepada Nadi: strategi, bisnes, riset dan perancangan", warna: "#38BDF8", rambut: "kemas", warnaRambut: "#202A38",
       tugas: ["Semak strategi kumpulan", "Analisis peluang bisnes", "Cadang keutamaan kepada Nadi"] },

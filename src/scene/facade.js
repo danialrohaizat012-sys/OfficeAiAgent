@@ -9,8 +9,8 @@ const PI = Math.PI;
 const SPANDREL = 0.4;   // ruang antara bumbung dinding (2.6) dan lantai tingkat atas (3.0)
 const texCache = new Map();
 
-function windowsTex(variant) {
-  const key = "win" + variant;
+function windowsTex(variant, off = false) {
+  const key = "win" + variant + (off ? "off" : "");
   if (texCache.has(key)) return texCache.get(key);
   const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
   const c = cv.getContext("2d");
@@ -18,7 +18,7 @@ function windowsTex(variant) {
   const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const cols = 16, rows = 2, pw = 512 / cols, ph = 128 / rows;
   for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) {
-    const lit = rnd();
+    const lit = off ? 1 : rnd();   // off = semua lampu tutup (venture on hold)
     if (lit < 0.32) c.fillStyle = "#ffd98a";            // lampu kuning
     else if (lit < 0.42) c.fillStyle = "#dfe9ff";       // lampu putih
     else {
@@ -61,12 +61,12 @@ export function facade(o, label, liftZ) {
   const zBack = plan.backZ - 0.1, zOut = zBack - 0.15, zFront = plan.shift + plan.D / 2 - 0.1;
   const clad = std(0x2b3142, { roughness: 0.6, metalness: 0.25 });
   const fin = std(0x8a93a8, { roughness: 0.35, metalness: 0.6 });
-  const led = basic(color);
+  const led = basic(o.hold ? 0x3a4152 : color);   // on hold: LED venture dipadam
   const top = WALL_H + SPANDREL / 2;
 
   // ---- belakang ----
   const back = mesh(new THREE.PlaneGeometry(W, WALL_H), clad, 0, WALL_H / 2, zOut); back.rotation.y = PI; g.add(back);
-  const ribbon = mesh(new THREE.PlaneGeometry(W - 0.9, 1.15), glowMat(windowsTex(o.floor % 3), 0.12, 1.0), 0, 1.55, zOut - 0.01);
+  const ribbon = mesh(new THREE.PlaneGeometry(W - 0.9, 1.15), glowMat(windowsTex(o.floor % 3, o.hold), 0.12, o.hold ? 0.12 : 1.0), 0, 1.55, zOut - 0.01);
   ribbon.rotation.y = PI; g.add(ribbon);
   // ambang tingkap
   g.add(mesh(box(W - 0.8, 0.05, 0.12), fin, 0, 0.95, zOut - 0.05));

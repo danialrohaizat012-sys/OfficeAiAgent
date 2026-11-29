@@ -26,12 +26,16 @@ export function loadConfig() {
     ids.add(o.id);
   }
 
+  // Pejabat "status: hold" = operasi ditangguh: lampu tutup, papan ON HOLD, tiada staf di tingkat itu
+  const holdIds = new Set(list.filter(o => o.status === "hold").map(o => o.id));
+
   const agents = [];
   const seen = new Set();
   for (const a of raw.agent || []) {
     if (seen.has(a.id)) { errors.push(fail(`ID agent "${a.id}" berulang. Agent kedua diabaikan.`)); continue; }
     if (!ids.has(a.pejabat)) { errors.push(fail(`Agent "${a.id}" merujuk pejabat "${a.pejabat}" yang tiada. Agent diabaikan.`)); continue; }
     seen.add(a.id);
+    if (holdIds.has(a.pejabat)) continue;   // staf venture on hold tidak dipapar sehingga dibuka semula
     agents.push({
       id: a.id, name: a.nama, office: a.pejabat, role: a.peranan || "",
       color: a.warna || "#cccccc", lead: !!a.ketua,
@@ -55,6 +59,7 @@ export function loadConfig() {
     offices[o.id] = {
       kind: "office", label: o.label || o.nama, short: o.nama, color: hexNum(o.warna),
       pos: [0, i * FLOOR_H, 0], floor: i, logo: o.logo || null, theme: o.tema || "studio", message: o.papanPesan || null,
+      hold: holdIds.has(o.id), nadiLead: !holdIds.has(o.id) && (!raw.fokus || raw.fokus.includes(o.id)), holdNote: o.notaHold || "Sehingga diberitahu",
       ...deskLayout(count),
     };
   });

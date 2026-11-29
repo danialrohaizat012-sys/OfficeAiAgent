@@ -78,7 +78,9 @@ async function onMessage(m) {
     return sendTo(chat, s && s.report ? "📋 " + s.report : "Nadi belum rumus laporan hari ini.");
   }
   if (text === "/keputusan") {
-    const open = Object.entries(all).filter(([, s]) => s.keputusan);
+    const hold = new Set((CONFIG.pejabat || []).filter(o => o.status === "hold").map(o => o.id));
+    const pej = id => ((CONFIG.agent || []).find(a => a.id === id) || {}).pejabat;
+    const open = Object.entries(all).filter(([id, s]) => s.keputusan && !hold.has(pej(id)));   // venture on hold diabaikan
     if (!open.length) return sendTo(chat, "Tiada perkara perlu keputusan. 👍");
     for (const [id, s] of open.slice(0, 8)) await sendTo(chat, `⚠️ ${nama(id)}\n\n${s.keputusan}`, decisionButtons(id));
     return;

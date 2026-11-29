@@ -75,6 +75,10 @@ header p{margin:3px 0 0;font-size:12px;color:#E3E9F2;font-weight:600}
 .floors button[aria-pressed="true"]{background:#F4F1E8;color:#0B1020}
 .floors button[aria-pressed="true"] .lv{background:var(--c,#0B1020);color:#fff;box-shadow:none}
 .floors button[data-f="all"]{margin-top:4px}
+/* venture ON HOLD: butang malap, kotak tingkat kelabu */
+.floors button.hold{color:#7d879a}
+.floors button.hold .lv{--c:#3a4152;color:#9aa3b4}
+.floors button.hold[aria-pressed="true"]{background:#2a2f3b;color:#F5B82E}
 .floors .dot{position:absolute;left:28px;top:3px;width:9px;height:9px;border-radius:50%;background:#e5484d;border:2px solid #0B1020}
 
 /* ---- avatar bulat (bar staf, direktori, panel detail) ---- */

@@ -35,10 +35,11 @@ async function post(req, res) {
   if (!AGENT_IDS.has(id)) return send(res, 400, { ok: false, ralat: `Agent "${id}" tiada dalam markas.config.js` });
 
   const status = await saveStatus(id, b);
-  if (status.keputusan && status.keputusan !== status.keputusanLama && tgReady()) {
+  const a = (CONFIG.agent || []).find(x => x.id === id) || {};
+  const o = (CONFIG.pejabat || []).find(x => x.id === a.pejabat) || {};
+  // venture on hold: status tetap disimpan, tetapi keputusan tidak dihantar ke Telegram Danial
+  if (status.keputusan && status.keputusan !== status.keputusanLama && tgReady() && o.status !== "hold") {
     try {
-      const a = (CONFIG.agent || []).find(x => x.id === id) || {};
-      const o = (CONFIG.pejabat || []).find(x => x.id === a.pejabat) || {};
       await sendDanial(`⚠️ PERLU KEPUTUSAN DANIAL\n${a.nama || id} · ${o.nama || ""}\n\n${status.keputusan}\n\n— Nadi`, decisionButtons(id));
     } catch { /* Telegram gagal: status tetap disimpan */ }
   }

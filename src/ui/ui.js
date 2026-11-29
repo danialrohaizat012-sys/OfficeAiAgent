@@ -36,7 +36,8 @@ export function createUI({ offices, agents, reduceMotion, onSelect, onFilter, on
     b.innerHTML = `<span class="lv"></span><span class="nm"></span><span class="dot" hidden></span>`;
     b.querySelector(".lv").textContent = lv; b.querySelector(".nm").textContent = label;
     if (o) b.style.setProperty("--c", hex(o.color));
-    b.title = o ? o.label : "Semua tingkat";
+    if (o && o.hold) { b.classList.add("hold"); b.querySelector(".nm").textContent = label + " · hold"; }
+    b.title = o ? o.label + (o.hold ? " (ON HOLD)" : "") : "Semua tingkat";
     b.onclick = () => {
       filter = f;
       tabs.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -57,7 +58,7 @@ export function createUI({ offices, agents, reduceMotion, onSelect, onFilter, on
       crewHead.innerHTML = `<i></i><b></b><span></span>`;
       crewHead.querySelector("i").style.background = hex(o.color);
       crewHead.querySelector("b").textContent = o.label;
-      crewHead.querySelector("span").textContent = `${n} staf`;
+      crewHead.querySelector("span").textContent = o.hold ? `⏸ ON HOLD · ${o.holdNote}` : `${n} staf`;
     }
     updateBadges();
   }

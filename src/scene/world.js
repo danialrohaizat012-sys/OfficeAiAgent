@@ -69,7 +69,8 @@ export function buildWorld(scene, offices, agents, building = {}) {
   for (const [key, o] of Object.entries(offices)) {
     const lamp = new THREE.PointLight(o.kind === "hub" ? 0xb8c4ff : 0xffe2b0, 0, o.kind === "hub" ? 8 : 11, 1.2);
     lamp.position.set(0, 2.4, o.kind === "hub" ? 0 : o.platformShift);
-    officeGroups[key].add(lamp); nightLights.push(lamp);
+    officeGroups[key].add(lamp);
+    if (!o.hold) nightLights.push(lamp);   // pejabat on hold: lampu tutup (intensiti kekal 0)
   }
   scene.add(tower(offices, building, bobbers));
 
@@ -124,6 +125,7 @@ function tower(offices, building, bobbers) {
   car.position.y = carY(0);
   // Pengawal lif: berhenti di tingkat yang diminta (giliran), atau merayau sendiri bila lapang
   const floors = list.map(o => o.floor), topFloor = Math.max(...floors);
+  const idleFloors = list.filter(o => !o.hold).map(o => o.floor);   // lif tak singgah tingkat on hold bila merayau
   const roofFloor = topFloor + roofUp / FLOOR_H;   // hentian bumbung (bilik Danial)
   const queue = [];
   let wait = 2, idle = 0;
@@ -146,7 +148,7 @@ function tower(offices, building, bobbers) {
       const job = queue[0];
       if (!job) {
         idle += dt;
-        if (idle > 5) { idle = 0; queue.push({ floor: floors[Math.floor(Math.random() * floors.length)], hold: 2.5, idleTrip: true }); }
+        if (idle > 5) { idle = 0; queue.push({ floor: idleFloors[Math.floor(Math.random() * idleFloors.length)], hold: 2.5, idleTrip: true }); }
         return;
       }
       const target = carY(job.floor), dy = target - car.position.y, step = 3.2 * dt;
@@ -274,6 +276,47 @@ function office(o, bobbers) {
   }
 
   fasciaSign(grp, o, accent);
+  if (o.hold) onHold(grp, o);
   return grp;
+}
+
+// Venture ON HOLD: ruang dalam digelapkan (lampu tutup) + papan tanda tergantung di depan.
+function onHold(grp, o) {
+  const plan = o.plan, front = plan.shift + plan.D / 2;
+  const z0 = plan.backZ - 0.3, z1 = front + 0.06;   // dari dinding belakang hingga tepi lantai depan
+  const dark = new THREE.Mesh(new THREE.BoxGeometry(plan.W - 0.06, WALL_H - 0.02, z1 - z0),
+    new THREE.MeshBasicMaterial({ color: 0x02040a, transparent: true, opacity: 0.86, depthWrite: false }));
+  dark.position.set(0, WALL_H / 2 + 0.01, (z0 + z1) / 2);
+  dark.renderOrder = 2; dark.userData.dynamic = true;
+  grp.add(dark);
+
+  const W = 1024, H = 300, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#111318"; c.fillRect(0, 0, W, H);
+  // jalur amaran kuning-hitam di atas & bawah
+  for (const y of [0, H - 34]) {
+    c.save(); c.beginPath(); c.rect(0, y, W, 34); c.clip();
+    c.fillStyle = "#F5B82E"; c.fillRect(0, y, W, 34);
+    c.fillStyle = "#111318";
+    for (let x = -40; x < W + 40; x += 56) { c.beginPath(); c.moveTo(x, y + 34); c.lineTo(x + 28, y + 34); c.lineTo(x + 56, y); c.lineTo(x + 28, y); c.closePath(); c.fill(); }
+    c.restore();
+  }
+  c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillStyle = "#F5B82E"; c.font = "900 118px Inter, Arial, sans-serif"; c.fillText("ON HOLD", W / 2, 128);
+  c.fillStyle = "#E8ECF3"; c.font = "700 40px Inter, Arial, sans-serif"; c.fillText(`Operasi ditangguh · ${o.holdNote}`, W / 2, 222);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 4;
+  const w = 3.0, h = w * H / W, y = 1.45;
+  const sign = new THREE.Group(); sign.position.set(0, y, front + 0.12); sign.userData.dynamic = true;
+  sign.add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, h + 0.08, 0.05), new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.6 })));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+  face.position.z = 0.03; sign.add(face);
+  // tali penggantung ke siling
+  const wire = new THREE.MeshBasicMaterial({ color: 0x8a93a8 });
+  for (const sx of [-1, 1]) {
+    const len = WALL_H - y - h / 2;
+    sign.add(at(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, len, 5), wire), sx * w * 0.38, h / 2 + len / 2, 0));
+  }
+  sign.renderOrder = 3;
+  grp.add(sign);
 }
 

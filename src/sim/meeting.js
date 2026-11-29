@@ -11,7 +11,7 @@ export function createMeetings({ offices, agents, life, lift, danial, danialCtl,
   const hub = offices[hubKey], M = hub.meet;
   const nadi = agents.find(a => a.home.leader);
   const leaderOf = key => agents.find(a => a.office === key && a.lead);
-  const ventures = Object.entries(offices).filter(([, o]) => o.kind === "office");
+  const ventures = Object.entries(offices).filter(([, o]) => o.kind === "office" && o.nadiLead);   // mesyuarat "semua" = pejabat fokus Nadi sahaja
   let state = null, pending = [], lastEnd = -1e9, clock = 0;
   let trip = null; const asks = [];   // Nadi naik ke bumbung jumpa Danial (perlu keputusan)
 

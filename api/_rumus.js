@@ -24,7 +24,14 @@ export function rumus(statuses, config, now) {
   const L = [`LAPORAN HARIAN NADI · ${tarikh} (${jam})`];
   const keputusan = [], senyap = [], belum = [];
 
-  for (const o of (config.pejabat || []).filter(x => x.jenis !== "hab")) {
+  // Venture "status: hold" tidak dilead oleh Nadi buat masa ini: tiada dalam laporan, keputusan atau amaran senyap
+  const hold = (config.pejabat || []).filter(x => x.jenis !== "hab" && x.status === "hold");
+  const buka = (config.pejabat || []).filter(x => x.jenis !== "hab" && x.status !== "hold");
+  const aktif = config.fokus ? buka.filter(o => config.fokus.includes(o.id)) : buka;   // pejabat yang Nadi lead
+  const luar = buka.filter(o => !aktif.includes(o));
+  if (hold.length || luar.length) L.push(`Fokus Nadi: ${aktif.map(o => o.nama).join(" & ")}`);
+
+  for (const o of aktif) {
     const agents = (config.agent || []).filter(a => a.pejabat === o.id);
     const hidup = agents.filter(a => statuses[a.id]);
     L.push("", (o.label || o.nama).toUpperCase().replace(/^PEJABAT /, ""));
@@ -48,6 +55,8 @@ export function rumus(statuses, config, now) {
   L.push(...(keputusan.length ? keputusan.map(k => "• " + k) : ["• Tiada. 👍"]));
   if (senyap.length) L.push("", "🔕 AGENT SENYAP", ...senyap.map(x => "• " + x));
   if (belum.length) L.push("", "Belum dihidupkan: " + belum.join(", "));
+  if (luar.length) L.push("", `Di luar fokus Nadi: ${luar.map(o => o.nama).join(", ")}`);
+  if (hold.length) L.push("", `⏸ ON HOLD (sehingga diberitahu): ${hold.map(o => o.nama).join(", ")}`);
 
   const ringkas = `Laporan harian siap · ${keputusan.length} perlu keputusan` + (senyap.length ? ` · ${senyap.length} agent senyap` : "");
   return {

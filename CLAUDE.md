@@ -33,6 +33,12 @@ Markas Agent ialah sistem AI agent untuk bisnes Danial: satu hab Command, pejaba
 Jalankan: `npm install`, kemudian `npm run dev`. Bina: `npm run build`, hasilnya dalam `dist/`.
 three.js 0.187 dengan tetapan "legacy" (ColorManagement off, output linear, lampu × π) supaya warna sama dengan r128.
 
+## Status venture (29 Nov 2026, keputusan Danial)
+- **Fokus sekarang: Meney Gaming + BinaLab sahaja.** Nadi lead dua pejabat ini (`fokus: ["meney", "binalab"]` dalam config): laporan harian, mesyuarat pagi "semua" dan amaran agent senyap hanya untuk pejabat fokus.
+- **EHNAKAMA, GilaPips, LAKAR = ON HOLD sehingga diberitahu** (`status: "hold"` pada pejabat). Kesan: tingkat digelapkan (`onHold()` dalam world.js: kotak gelap lutsinar + papan ON HOLD tergantung, lampu siling tidak masuk `nightLights`, tingkap luar & LED fasad padam dalam facade.js), staf venture itu dibuang dari senarai agent dashboard (`loadConfig`), kad dinding CEO tunjuk "⏸ ON HOLD", butang tingkat malap ("· hold"), lif tak singgah bila merayau, Nadi senaraikan di hujung laporan sahaja, keputusan dari agent venture itu TIDAK dihantar ke Telegram (`api/status.js`, `/keputusan`). Status agent masih disimpan di server.
+- Cipta Robo kekal buka (R&D sampingan, simulasi) tetapi di luar fokus Nadi.
+- Buka semula venture: buang `status: "hold"` (dan tambah id dalam `fokus` kalau Nadi patut lead).
+
 ## Agent sekarang
 - Command: Nadi, **Virtual CEO ROI Resources** (agih kerja ke semua venture, rumus laporan harian). Tingkat paling atas = Pejabat CEO (`ceoSuite` dalam `src/scene/gaya.js`): meja eksekutif (Nadi duduk, `a.home.leader`), dinding portfolio satu skrin bagi setiap venture, meja mesyuarat lembaga (kerusi warna venture), sudut rehat, papan "PEJABAT CEO · NADI".
 - BinaLab: Bina (pipeline & prospek), Riza (riset pasaran), Mira (produk & MVP), Ayu (admin & customer care)
