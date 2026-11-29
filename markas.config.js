@@ -53,13 +53,13 @@ export default {
   mesyuarat: { harian: 9.25 },
   // Pejabat yang Nadi lead buat masa ini (laporan harian, mesyuarat pagi, amaran agent senyap).
   // Buang baris ini = Nadi lead semua pejabat yang tidak on hold.
-  // 29 Nov 2026: Nadi fokus Meney Gaming + BinaLab sahaja. Cipta Robo kekal buka (R&D sampingan) tetapi di luar laporan Nadi.
+  // 29 Nov 2026: Nadi fokus Meney Gaming + BinaLab sahaja.
   fokus: ["meney", "binalab"],
 
   pejabat: [
     { id: "command", nama: "ROI HQ", label: "Pejabat CEO ROI Resources", jenis: "hab", warna: "#8E9BFF" },   // tingkat paling atas: Nadi, Virtual CEO
     // Venture di bawah: SUSUNAN = TINGKAT, dari bawah (aras jalan) ke atas.
-    // 29 Nov 2026 (keputusan Danial): EHNAKAMA, GilaPips dan LAKAR ON HOLD sehingga diberitahu.
+    // 29 Nov 2026 (keputusan Danial): Cipta Robo, EHNAKAMA, GilaPips dan LAKAR ON HOLD sehingga diberitahu.
     // Fokus sekarang Meney Gaming + BinaLab sahaja; Nadi lead dua pejabat ini.
     { id: "meney", nama: "Meney", label: "Pejabat Meney Gaming", jenis: "pejabat", tema: "kedai", warna: "#8DC63F",
       papanPesan: "Promo\nTrade-in PS5 anda di sini. Tanya di kaunter!",
@@ -67,7 +67,7 @@ export default {
     { id: "binalab", nama: "BinaLab", label: "Pejabat BinaLab", jenis: "pejabat", tema: "perisian", warna: "#4CC26C",
       papanPesan: "Fokus minggu ini\nFollow-up semua quotation & demo Bina Review",
       logo: { fail: "binalab-logo-dark.svg", ikon: "112 88 382 440", tulisan: "80 558 450 90" } },
-    { id: "ciptarobo", nama: "Cipta Robo", label: "Makmal R&D Cipta Robo", jenis: "pejabat", tema: "robotik", warna: "#4FBF9F",
+    { id: "ciptarobo", status: "hold", nama: "Cipta Robo", label: "Makmal R&D Cipta Robo", jenis: "pejabat", tema: "robotik", warna: "#4FBF9F",
       papanPesan: "NURI LAB · SIMULASI\nMake NURI yours. Make NURI useful.",
       logo: { fail: "ciptarobo-logo.png", latar: "#F4F3EF" } },
     { id: "ehnakama", status: "hold", nama: "Eh Nakama", label: "Studio EH NAKAMA", jenis: "pejabat", tema: "media", warna: "#D7252C",

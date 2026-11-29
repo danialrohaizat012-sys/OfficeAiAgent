@@ -34,7 +34,7 @@ Jam dan cuaca ikut **waktu Malaysia** dan **cuaca sebenar Pasir Tumboh**. Untuk 
 
 ### Venture ON HOLD dan fokus Nadi
 
-Buat masa ini (29 Nov 2026) **Nadi lead Meney Gaming dan BinaLab sahaja**. **EHNAKAMA, GilaPips dan LAKAR on hold** sehingga diberitahu: tingkat gelap dengan papan ON HOLD, tiada staf, tiada dalam laporan Nadi, dan tiada notifikasi Telegram dari venture itu. Cipta Robo kekal buka tetapi di luar fokus Nadi.
+Buat masa ini (29 Nov 2026) **Nadi lead Meney Gaming dan BinaLab sahaja**. **Cipta Robo, EHNAKAMA, GilaPips dan LAKAR on hold** sehingga diberitahu: tingkat gelap dengan papan ON HOLD, tiada staf, tiada dalam laporan Nadi, dan tiada notifikasi Telegram dari venture itu.
 
 Ubah dalam `markas.config.js`:
 - `status: "hold"` pada pejabat = tangguh. Buang baris itu untuk buka semula.
