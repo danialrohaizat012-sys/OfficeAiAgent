@@ -249,7 +249,10 @@ function ringkasanLina_(jualan, repairSiap, shifts, hari, sasaran, now) {
   L.push("BULAN INI");
   L.push("• Jumlah (barang + repair): " + rm_(jBulan) + " daripada sasaran " + rm_(sasaran) + " (" + Math.round(jBulan / sasaran * 100) + "%)");
   L.push("• Untung kasar: " + rm_(uBulan) + (jBulan ? " (" + Math.round(uBulan / jBulan * 100) + "%)" : ""));
-  L.push("• Unjuran hujung bulan ikut kadar semasa: " + rm_(unjuran) + (unjuran < sasaran ? " — perlu " + rm_((sasaran - jBulan) / Math.max(1, hariBulan - d)) + " sehari untuk capai sasaran" : " — atas landasan"));
+  // baki sasaran dibahagi dengan hari yang tinggal (termasuk hari ini)
+  var hariLagi = Math.max(1, hariBulan - d + 1), bakiSasaran = Math.max(0, sasaran - jBulan);
+  L.push("• Unjuran hujung bulan ikut kadar semasa: " + rm_(unjuran) + (unjuran >= sasaran ? " — atas landasan"
+    : " — baki " + rm_(bakiSasaran) + " untuk capai sasaran, " + (hariLagi === 1 ? "hari terakhir bulan ini" : hariLagi + " hari lagi (purata " + rm_(bakiSasaran / hariLagi) + " sehari)")));
   if (katTop.length) L.push("• Kategori teratas: " + katTop.map(function (k) { return k + " " + rm_(kat[k]); }).join(", "));
   L.push("");
   L.push("TUNAI & SHIFT");

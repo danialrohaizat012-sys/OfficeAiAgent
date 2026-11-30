@@ -10,6 +10,7 @@ export default async function handler(req, res) {
     MARKAS_AGENT_KEY: process.env.MARKAS_AGENT_KEY ? "ada" : "BELUM: tambah di Settings → Environment Variables",
     MARKAS_VIEW_CODE: process.env.MARKAS_VIEW_CODE ? "ada" : "BELUM: tambah di Settings → Environment Variables",
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN ? "ada" : "belum (pilihan): token dari @BotFather",
+    AYU_URL: process.env.AYU_URL ? "ada" : "belum (pilihan): URL Web App Ayu untuk arahan /invois /resit di Telegram",
     TELEGRAM_CHAT_DANIAL: process.env.TELEGRAM_CHAT_DANIAL ? "ada" : "belum (pilihan): tekan Start pada bot untuk dapat Chat ID",
   };
   if (hasRedis()) {

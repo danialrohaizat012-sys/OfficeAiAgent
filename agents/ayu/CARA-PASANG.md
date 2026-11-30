@@ -80,3 +80,51 @@ Ayu hantar status ringkas sahaja (contoh "Sebut harga BL-Q-2026-004 disediakan")
 - Jangan ubah nama atau isi template **AUTO**. Medan `{{...}}` dalam template tu diisi oleh Ayu.
   Untuk ubah reka bentuk, minta Claude kemas kini template AUTO.
 - Jangan salin data klien ke repo GitHub (repo ini public).
+
+## Telegram: arahan Ayu dalam RoiBot (pilihan, ~5 minit)
+
+Selepas ini awak boleh hantar arahan kepada **RoiBot** dan terima PDF terus dalam Telegram:
+
+| Arahan | Fungsi |
+|---|---|
+| `/invois BL-D-001` | Ayu tunjuk butiran invois → tekan **✅ Jana** → PDF dihantar ke Telegram |
+| `/resit BL-D-001 359 DuitNow` | Ayu rekod bayaran RM359 (Jumlah dibayar, Tarikh bayar, Kaedah) dan jana resit |
+| `/sebutharga BL-D-001` | Ayu jana sebut harga |
+| `/deal` | Senarai deal yang belum dibayar penuh |
+| `/bantuan` | Senarai arahan |
+
+Hanya Chat ID Danial boleh guna arahan ini. Ayu **tidak** hantar apa-apa kepada klien: forward PDF sendiri.
+
+### 1. Kunci Markas dalam Apps Script Ayu
+Apps Script Ayu → ⚙️ **Project Settings** → **Script Properties** → **Add script property**:
+
+| Property | Nilai |
+|---|---|
+| `MARKAS_AGENT_KEY` | salin nilai `MARKAS_AGENT_KEY` dari Vercel (Settings → Environment Variables → ⋯ → Edit untuk lihat nilai) |
+
+### 2. Deploy Ayu sebagai Web app
+1. Apps Script Ayu → butang biru **Deploy → New deployment**.
+2. Klik ⚙️ sebelah "Select type" → pilih **Web app**.
+3. Description: `Ayu Telegram`. **Execute as: Me**. **Who has access: Anyone**.
+   (Selamat: Ayu hanya ikut arahan yang membawa kunci Markas.)
+4. **Deploy** → beri kebenaran jika diminta → salin **Web app URL** (berakhir dengan `/exec`).
+
+### 3. Simpan URL di Vercel
+Vercel → `office-ai-agent` → **Settings → Environment Variables** → tambah:
+
+| Key | Value |
+|---|---|
+| `AYU_URL` | Web app URL tadi |
+
+Kemudian **Deployments → ⋯ → Redeploy**.
+
+### 4. Kemas kini menu arahan bot (sekali)
+Buka https://office-ai-agent-tawny.vercel.app/api/telegram?setup=1 → masukkan kod akses → **Sambung**.
+Menu `/` dalam RoiBot akan tunjuk arahan baru.
+
+### 5. Uji
+Hantar `/deal` kepada RoiBot. Ayu patut balas senarai deal.
+
+### Bila kod Ayu dikemas kini
+Selepas tampal `Code.gs` baru: **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
+URL kekal sama, tak perlu ubah Vercel.

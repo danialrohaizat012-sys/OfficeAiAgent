@@ -11,6 +11,9 @@
  *      dalam folder BINALAB/Klien/<nama klien>, dan tulis nombor, tarikh serta link
  *      PDF semula dalam baris tersebut.
  *
+ * Telegram (pilihan): Deploy → Web app. Bot Markas (Vercel) hantar arahan /invois, /resit, /deal ke
+ * doPost() dengan MARKAS_AGENT_KEY; Ayu balas teks + PDF untuk dihantar ke Telegram Danial.
+ *
  * TIADA mesej dihantar kepada klien. Danial semak PDF dan hantar sendiri.
  * Tiada ID fail atau data klien dalam kod ini (repo public). Template dicari ikut nama
  * dan ID disimpan dalam Script Properties semasa "Sediakan Ayu".
@@ -111,6 +114,7 @@ function sediakanAyu() {
   var klien = parent.getFoldersByName(AYU.CLIENT_FOLDER);
   var kf = klien.hasNext() ? klien.next() : parent.createFolder(AYU.CLIENT_FOLDER);
   props.setProperty('FOLDER_KLIEN', kf.getId());
+  props.setProperty('SHEET_ID', ss.getId());
 
   ui.alert('Ayu sedia ✅',
     'Template dijumpai dan folder "' + parent.getName() + '/' + AYU.CLIENT_FOLDER + '" disediakan.\n' +
@@ -128,25 +132,51 @@ function findOne_(name) {
 }
 
 // ---------------------------------------------------------------- jana dokumen
+// Menu dalam sheet: baris yang dipilih
 function jana_(kindKey) {
   var K = KIND[kindKey], ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActiveSpreadsheet();
-  var props = PropertiesService.getScriptProperties().getProperties();
-  if (!props[K.tplKey] || !props.FOLDER_KLIEN) { ui.alert('Sila jalankan menu Ayu → "Sediakan Ayu" dahulu.'); return; }
-
   var sh = ss.getActiveSheet();
   if (sh.getName() !== AYU.SHEET_DEALS) { ui.alert('Pilih satu baris dalam tab "Deals" dahulu.'); return; }
   var rowN = sh.getActiveRange().getRow();
   if (rowN < 2) { ui.alert('Pilih baris deal (bukan baris tajuk).'); return; }
+  var ctx = loadRow_(ss, rowN);
+  var err = check_(kindKey, ctx);
+  if (err) { ui.alert(err); return; }
+  var no = str_(ctx.v(K.noCol));
+  if (no) {
+    var ans = ui.alert(K.label + ' ' + no + ' sudah wujud', 'Jana semula dengan nombor yang sama? (Fail lama tidak dipadam.)', ui.ButtonSet.YES_NO);
+    if (ans !== ui.Button.YES) return;
+  }
+  var r = generate_(kindKey, ctx, {});
+  var html = HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">' +
+    '<b>' + esc_(K.label) + ' ' + esc_(r.no) + '</b> siap untuk ' + esc_(ctx.deal.klien) + '.<br><br>' +
+    '📄 <a href="' + r.pdf.getUrl() + '" target="_blank">Buka PDF</a><br>' +
+    '✏️ <a href="' + r.copy.getUrl() + '" target="_blank">Edit salinan (Google Slides)</a><br>' +
+    '📁 <a href="' + r.folder.getUrl() + '" target="_blank">Folder klien</a><br><br>' +
+    '<span style="color:#667085">Semak dahulu sebelum hantar. Jika anda edit salinan, muat turun semula sebagai PDF (File → Download → PDF).</span></div>'
+  ).setWidth(420).setHeight(230);
+  ui.showModelessDialog(html, 'Ayu: ' + K.label + ' siap');
+}
 
-  var lastCol = sh.getLastColumn();
+function ss_() {
+  var ss = null;
+  try { ss = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) {}
+  if (!ss) {
+    var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+    if (!id) throw new Error('Jalankan "Sediakan Ayu" dahulu (SHEET_ID tiada).');
+    ss = SpreadsheetApp.openById(id);
+  }
+  return ss;
+}
+
+// Baca satu baris Deals → { ss, sh, rowN, col, v(), deal }
+function loadRow_(ss, rowN) {
+  var sh = ss.getSheetByName(AYU.SHEET_DEALS), lastCol = sh.getLastColumn();
   var head = sh.getRange(1, 1, 1, lastCol).getValues()[0];
   var col = {}; head.forEach(function (h, i) { col[h] = i; });
-  [COL.klien, K.noCol, K.dateCol, K.linkCol].filter(Boolean).forEach(function (h) {
-    if (!(h in col)) throw new Error('Lajur "' + h + '" tiada. Jalankan "Sediakan Ayu".');
-  });
   var row = sh.getRange(rowN, 1, 1, lastCol).getValues()[0];
   var v = function (h) { return h in col ? row[col[h]] : ''; };
-
   var deal = {
     id: str_(v(COL.id)), klien: str_(v(COL.klien)), pic: str_(v(COL.pic)), tel: str_(v(COL.tel)), emel: str_(v(COL.emel)),
     alamat: str_(v(COL.alamat)), jenis: str_(v(COL.jenis)), projek: str_(v(COL.projek)), ringkasan: str_(v(COL.ringkasan)),
@@ -155,23 +185,53 @@ function jana_(kindKey) {
     dibayar: num_(v(COL.dibayar)), tarikhBayar: v(COL.tarikhBayar), peringkat: str_(v(COL.peringkat)),
     noInv: str_(v(COL.noInv)), jumInv: num_(v(COL.jumInv)), kaedah: str_(v(COL.kaedah))
   };
-  if (!deal.klien) { ui.alert('Isi "Nama perniagaan" dahulu.'); return; }
+  return { ss: ss, sh: sh, rowN: rowN, col: col, v: v, deal: deal };
+}
 
-  if (kindKey === 'rcpt' && !(deal.dibayar > 0)) { ui.alert('Isi "Jumlah dibayar (RM)" dan "Tarikh bayar" dahulu (amaun yang klien dah bayar).'); return; }
-  var items = kindKey === 'rcpt' ? receiptItems_(deal) : itemsFor_(ss, deal, K.label);
-  if (!items.length) { ui.alert('Tiada amaun. Isi "Kos pembinaan (RM)" atau tambah baris dalam tab Item untuk Deal ID ini.'); return; }
-  if (items.length > AYU.MAX_ITEM) { ui.alert('Template muat ' + AYU.MAX_ITEM + ' baris perkara sahaja. Gabungkan perkara dalam tab Item.'); return; }
+function findRow_(ss, dealId) {
+  var sh = ss.getSheetByName(AYU.SHEET_DEALS), n = Math.max(sh.getLastRow() - 1, 1);
+  var ids = sh.getRange(2, 1, n, 1).getValues();
+  for (var i = 0; i < ids.length; i++) if (str_(ids[i][0]).toUpperCase() === String(dealId).toUpperCase()) return i + 2;
+  return 0;
+}
 
-  // nombor dokumen: guna semula kalau baris ini sudah ada nombor
-  var now = new Date(), year = Utilities.formatDate(now, AYU.TZ, 'yyyy');
-  var no = str_(v(K.noCol));
-  if (no) {
-    var ans = ui.alert(K.label + ' ' + no + ' sudah wujud', 'Jana semula dengan nombor yang sama? (Fail lama tidak dipadam.)', ui.ButtonSet.YES_NO);
-    if (ans !== ui.Button.YES) return;
-  } else {
-    no = nextNumber_(K.prefix, year, sh.getRange(2, col[K.noCol] + 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().map(function (r) { return r[0]; }));
+// Semak sebelum jana. Pulangkan mesej ralat (BM) atau null.
+function check_(kindKey, ctx, pay) {
+  var K = KIND[kindKey], props = PropertiesService.getScriptProperties().getProperties(), d = ctx.deal;
+  if (!props[K.tplKey] || !props.FOLDER_KLIEN) return 'Sila jalankan menu Ayu → "Sediakan Ayu" dahulu.';
+  var miss = [COL.klien, K.noCol, K.dateCol, K.linkCol].filter(Boolean).filter(function (h) { return !(h in ctx.col); });
+  if (miss.length) return 'Lajur "' + miss[0] + '" tiada. Jalankan "Sediakan Ayu".';
+  if (!d.klien) return 'Isi "Nama perniagaan" dahulu.';
+  if (kindKey === 'rcpt' && !(pay ? pay.amaun > 0 : d.dibayar > 0)) return 'Isi "Jumlah dibayar (RM)" dan "Tarikh bayar" dahulu (amaun yang klien dah bayar).';
+  var items = kindKey === 'rcpt' ? receiptItems_(d, pay && pay.amaun) : itemsFor_(ctx.ss, d, K.label);
+  if (!items.length) return 'Tiada amaun. Isi "Kos pembinaan (RM)" atau tambah baris dalam tab Item untuk Deal ID ini.';
+  if (items.length > AYU.MAX_ITEM) return 'Template muat ' + AYU.MAX_ITEM + ' baris perkara sahaja. Gabungkan perkara dalam tab Item.';
+  return null;
+}
+
+// Nombor dokumen: guna semula nombor dalam baris, kecuali resit untuk bayaran KEDUA (bayaran lama sudah ada resit)
+function docNumber_(kindKey, ctx, pay, now) {
+  var K = KIND[kindKey], no = str_(ctx.v(K.noCol));
+  if (no && !(kindKey === 'rcpt' && pay && ctx.deal.dibayar > 0)) return { no: no, reuse: true };
+  var sh = ctx.sh, year = Utilities.formatDate(now, AYU.TZ, 'yyyy');
+  var vals = sh.getRange(2, ctx.col[K.noCol] + 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().map(function (r) { return r[0]; });
+  return { no: nextNumber_(K.prefix, year, vals), reuse: false };
+}
+
+// Jana dokumen untuk satu baris. pay (resit dari Telegram) = { amaun, kaedah }: ditambah pada Jumlah dibayar.
+function generate_(kindKey, ctx, opts) {
+  var K = KIND[kindKey], props = PropertiesService.getScriptProperties().getProperties();
+  var pay = opts.pay || null, now = new Date(), sh = ctx.sh, col = ctx.col, rowN = ctx.rowN;
+  var deal = ctx.deal, num = docNumber_(kindKey, ctx, pay, now), no = num.no;
+  var set = function (h, val) { if (h in col) sh.getRange(rowN, col[h] + 1).setValue(val); };
+
+  if (pay) {   // rekod bayaran dahulu, kemudian resit ikut amaun bayaran ini
+    deal.dibayar = Math.round((deal.dibayar + pay.amaun) * 100) / 100;
+    deal.tarikhBayar = now;
+    if (pay.kaedah) deal.kaedah = pay.kaedah;
+    set(COL.dibayar, deal.dibayar); set(COL.tarikhBayar, now); if (pay.kaedah) set(COL.kaedah, pay.kaedah);
   }
-
+  var items = kindKey === 'rcpt' ? receiptItems_(deal, pay && pay.amaun) : itemsFor_(ctx.ss, deal, K.label);
   var tokens = kindKey === 'quote' ? quoteTokens_(deal, items, no, now)
              : kindKey === 'inv' ? invoiceTokens_(deal, items, no, now)
              : receiptTokens_(deal, items, no, now);
@@ -186,7 +246,6 @@ function jana_(kindKey) {
   var pdf = folder.createFile(copy.getAs(MimeType.PDF).setName(name + '.pdf'));
 
   // tulis semula dalam Deals
-  var set = function (h, val) { if (h in col) sh.getRange(rowN, col[h] + 1).setValue(val); };
   set(K.noCol, no);
   if (K.dateCol) set(K.dateCol, now);
   if (kindKey === 'rcpt' && !isDate_(deal.tarikhBayar)) set(COL.tarikhBayar, now);
@@ -197,16 +256,81 @@ function jana_(kindKey) {
   if (fullyPaid && stageNo_(deal.peringkat) < stageNo_(K.stage)) set(COL.peringkat, K.stage);
 
   markas_(props, K.label + ' ' + no + ' disediakan');
+  return { no: no, name: name, pdf: pdf, copy: copy, folder: folder, items: items, total: sum_(items), deal: deal };
+}
 
-  var html = HtmlService.createHtmlOutput(
-    '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">' +
-    '<b>' + esc_(K.label) + ' ' + esc_(no) + '</b> siap untuk ' + esc_(deal.klien) + '.<br><br>' +
-    '📄 <a href="' + pdf.getUrl() + '" target="_blank">Buka PDF</a><br>' +
-    '✏️ <a href="' + copy.getUrl() + '" target="_blank">Edit salinan (Google Slides)</a><br>' +
-    '📁 <a href="' + folder.getUrl() + '" target="_blank">Folder klien</a><br><br>' +
-    '<span style="color:#667085">Semak dahulu sebelum hantar. Jika anda edit salinan, muat turun semula sebagai PDF (File → Download → PDF).</span></div>'
-  ).setWidth(420).setHeight(230);
-  ui.showModelessDialog(html, 'Ayu: ' + K.label + ' siap');
+// ---------------------------------------------------------------- Telegram (melalui Markas / Vercel)
+// Vercel (bot Telegram) POST ke Web App ini: { key, action: "preview"|"jana"|"deals", jenis: "inv"|"rcpt"|"quote", dealId, amaun, kaedah }
+// key mesti sama dengan Script Property MARKAS_AGENT_KEY. Ayu TIDAK hantar apa-apa kepada klien.
+function doPost(e) {
+  var out;
+  try {
+    var b = JSON.parse(e.postData.contents || '{}');
+    var key = PropertiesService.getScriptProperties().getProperty('MARKAS_AGENT_KEY');
+    if (!key || b.key !== key) out = { ok: false, text: 'Kunci tidak sah.' };
+    else out = telegramAction_(b);
+  } catch (err) {
+    out = { ok: false, text: '⚠️ Ayu ralat: ' + (err && err.message ? err.message : err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function telegramAction_(b) {
+  var ss = ss_();
+  if (b.action === 'deals') return { ok: true, text: dealsText_(ss) };
+  var kindKey = b.jenis, K = KIND[kindKey];
+  if (!K) return { ok: false, text: 'Jenis dokumen tidak dikenali.' };
+  var rowN = findRow_(ss, b.dealId || '');
+  if (!rowN) return { ok: false, text: 'Deal ID "' + (b.dealId || '') + '" tidak dijumpai dalam tab Deals.' };
+  var ctx = loadRow_(ss, rowN);
+  var pay = kindKey === 'rcpt' && b.amaun ? { amaun: num_(b.amaun), kaedah: str_(b.kaedah) || 'Pindahan bank' } : null;
+  var err = check_(kindKey, ctx, pay);
+  if (err) return { ok: false, text: '⚠️ ' + err };
+
+  if (b.action === 'preview') return { ok: true, text: previewText_(kindKey, ctx, pay) };
+  if (b.action === 'jana') {
+    var r = generate_(kindKey, ctx, { pay: pay });
+    return {
+      ok: true,
+      text: '✅ ' + K.label + ' ' + r.no + ' siap untuk ' + ctx.deal.klien + ' (RM ' + money_(r.total) + ').\nSemak PDF, kemudian forward kepada klien.',
+      file: { name: r.name + '.pdf', base64: Utilities.base64Encode(r.pdf.getBlob().getBytes()) },
+      link: r.pdf.getUrl()
+    };
+  }
+  return { ok: false, text: 'Tindakan tidak dikenali.' };
+}
+
+function previewText_(kindKey, ctx, pay) {
+  var K = KIND[kindKey], d = ctx.deal, now = new Date(), num = docNumber_(kindKey, ctx, pay, now);
+  var L = ['🧾 ' + K.label + ' · ' + d.klien + ' (' + (d.id || '-') + ')'];
+  if (kindKey === 'rcpt') {
+    var after = Math.round((d.dibayar + (pay ? pay.amaun : 0)) * 100) / 100, amt = pay ? pay.amaun : d.dibayar;
+    L.push('Bayaran diterima: RM ' + money_(amt) + ' (' + ((pay && pay.kaedah) || d.kaedah || 'Pindahan bank') + ')');
+    if (d.jumInv > 0) {
+      L.push('Invois ' + (d.noInv || '') + ': RM ' + money_(d.jumInv) + ' · jumlah dibayar selepas ini RM ' + money_(pay ? after : d.dibayar) + ' · baki RM ' + money_(Math.max(d.jumInv - (pay ? after : d.dibayar), 0)));
+      if ((pay ? after : d.dibayar) > d.jumInv + 0.005) L.push('⚠️ Jumlah dibayar melebihi invois. Semak amaun.');
+    }
+  } else {
+    var items = itemsFor_(ctx.ss, d, K.label);
+    items.forEach(function (it) { L.push('• ' + it.perkara + (it.qty !== 1 ? ' × ' + it.qty : '') + ' — RM ' + money_(it.qty * it.harga)); });
+    L.push('Jumlah: RM ' + money_(sum_(items)));
+  }
+  L.push('No.: ' + num.no + (num.reuse ? ' (nombor sedia ada)' : ' (baru)'));
+  return L.join('\n');
+}
+
+function dealsText_(ss) {
+  var sh = ss.getSheetByName(AYU.SHEET_DEALS), lastCol = sh.getLastColumn(), n = sh.getLastRow() - 1;
+  if (n < 1) return 'Tiada deal dalam tracker.';
+  var head = sh.getRange(1, 1, 1, lastCol).getValues()[0], col = {}; head.forEach(function (h, i) { col[h] = i; });
+  var rows = sh.getRange(2, 1, n, lastCol).getValues(), L = [];
+  rows.forEach(function (r) {
+    var id = str_(r[col[COL.id]]), klien = str_(r[col[COL.klien]]), st = str_(r[col[COL.peringkat]]);
+    if (!klien || /^[89X]/.test(st)) return;
+    var inv = num_(r[col[COL.jumInv]]), paid = num_(r[col[COL.dibayar]]);
+    L.push('• ' + (id || '(tiada Deal ID)') + ' · ' + klien + ' · ' + (st || '-') + (inv > 0 ? ' · baki RM ' + money_(Math.max(inv - paid, 0)) : ''));
+  });
+  return L.length ? '📋 Deal aktif (belum dibayar penuh)\n' + L.slice(0, 30).join('\n') : 'Tiada deal aktif. 👍';
 }
 
 // ---------------------------------------------------------------- isi kandungan (fungsi tulen, diuji)
@@ -239,8 +363,9 @@ function invoiceTokens_(d, items, no, now) {
 }
 
 // Resit: satu baris "Bayaran bagi invois ..." dengan amaun dalam "Jumlah dibayar (RM)"
-function receiptItems_(d) {
-  return d.dibayar > 0 ? [{ perkara: 'Bayaran bagi invois ' + (d.noInv || (d.projek || d.klien)), qty: 1, harga: d.dibayar }] : [];
+function receiptItems_(d, amaun) {
+  var amt = amaun > 0 ? amaun : d.dibayar;
+  return amt > 0 ? [{ perkara: 'Bayaran bagi invois ' + (d.noInv || (d.projek || d.klien)), qty: 1, harga: amt }] : [];
 }
 
 function receiptTokens_(d, items, no, now) {

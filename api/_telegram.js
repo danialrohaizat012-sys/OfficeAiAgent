@@ -42,3 +42,27 @@ export function decisionButtons(agentId) {
     [{ text: "🕐 Bincang nanti", callback_data: `d|${agentId}|later` }],
   ];
 }
+
+// Hantar fail (PDF) kepada satu chat. base64 = kandungan fail.
+export async function sendDocTo(chatId, filename, base64, caption) {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token || !chatId) return { ok: false, skip: true };
+  const fd = new FormData();
+  fd.append("chat_id", String(chatId));
+  if (caption) fd.append("caption", cut(caption).slice(0, 1000));
+  fd.append("document", new Blob([Buffer.from(base64, "base64")], { type: "application/pdf" }), filename);
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: fd });
+  return r.json().catch(() => ({ ok: false }));
+}
+
+// Panggil Ayu (Apps Script Web App dalam akaun Google Danial). AYU_URL di Vercel; kunci = MARKAS_AGENT_KEY.
+export async function ayu(payload) {
+  const url = process.env.AYU_URL;
+  if (!url) return { ok: false, text: "Ayu belum disambung: tambah AYU_URL (URL Web App Ayu) di Vercel, kemudian Redeploy." };
+  try {
+    const r = await fetch(url, { method: "POST", redirect: "follow", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, key: process.env.MARKAS_AGENT_KEY }) });
+    const t = await r.text();
+    try { return JSON.parse(t); } catch { return { ok: false, text: "Ayu balas bukan JSON (semak Deploy Web app: Execute as Me, Anyone)." }; }
+  } catch (e) { return { ok: false, text: "Tak dapat hubungi Ayu: " + e.message }; }
+}

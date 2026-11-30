@@ -5,7 +5,7 @@ Selepas disambung:
 - **Perlu keputusan → Danial**: notis serta-merta dengan butang **✅ Setuju / ❌ Tolak / 🕐 Bincang nanti**. Tekan butang → status dalam Markas dikemas kini, Danial di bumbung 3D beri reaksi.
 - **Faris → Amirul**: senarai repair siap belum diambil + tunggu kelulusan, dengan butang **📲 WhatsApp** (draf mesej; Amirul semak dan tekan Send dari telefon Meney). Sekali sehari selepas 10 pagi.
 - **Hakim → Fakhri**: 5 prospek untuk dihubungi hari ini, dengan butang **📲 WhatsApp** (draf). Setiap pagi 8:00.
-- Arahan bot untuk Danial: `/laporan`, `/keputusan`.
+- Arahan bot untuk Danial: `/laporan`, `/keputusan`, dan arahan Ayu `/invois`, `/resit`, `/sebutharga`, `/deal` (lihat `agents/ayu/CARA-PASANG.md`, bahagian Telegram; perlu `AYU_URL` di Vercel).
 
 Nombor telefon pelanggan & prospek pergi **terus** dari Apps Script ke Telegram Amirul / Fakhri. Ia **tidak** disimpan di Markas.
 

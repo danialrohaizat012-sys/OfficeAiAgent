@@ -10,7 +10,7 @@
 // Rahsia: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_DANIAL (lihat api/_telegram.js).
 
 import { CONFIG, AGENT_IDS, K, LOG_MAX, JAWAB_TTL, redis, isViewer, body, send, fail, readAll } from "./_lib.js";
-import { tg, tgReady, danialChat, sendTo, webhookSecret, decisionButtons } from "./_telegram.js";
+import { tg, tgReady, danialChat, sendTo, webhookSecret, decisionButtons, sendDocTo, ayu } from "./_telegram.js";
 import { leaderId } from "./_rumus.js";
 
 const JAWAPAN = { ok: "✅ Setuju", no: "❌ Tolak", later: "🕐 Bincang nanti" };
@@ -58,6 +58,10 @@ async function setup(req, res) {
       { command: "start", description: "Dapatkan Chat ID anda" },
       { command: "laporan", description: "Laporan harian Nadi (Danial)" },
       { command: "keputusan", description: "Perkara perlu keputusan (Danial)" },
+      { command: "invois", description: "Ayu: invois, cth /invois BL-D-001" },
+      { command: "resit", description: "Ayu: resit, cth /resit BL-D-001 359 DuitNow" },
+      { command: "sebutharga", description: "Ayu: sebut harga, cth /sebutharga BL-D-002" },
+      { command: "deal", description: "Ayu: senarai deal belum dibayar" },
     ] });
     const me = await tg("getMe", {});
     if (!me.ok) return send(res, 400, { ok: false, ralat: "Token Telegram ditolak (" + (me.description || "tidak sah") + "). Salin semula token dari @BotFather ke TELEGRAM_BOT_TOKEN, Redeploy." });
@@ -72,6 +76,13 @@ async function onMessage(m) {
     return sendTo(chat, `Salam ${m.from && m.from.first_name || ""}! 👋\nIni bot Markas ROI Resources.\n\nChat ID anda: ${chat}\n\nBeri nombor ini kepada Danial untuk disambung.` +
       (isDanial ? "\n\n✅ Anda disambung sebagai Danial. Cuba /laporan atau /keputusan." : ""));
   }
+  // ---- Ayu (BinaLab): invois / resit / sebut harga / senarai deal
+  const args = m.text.trim().split(/\s+/).slice(1);
+  const JENIS = { "/invois": "inv", "/resit": "rcpt", "/sebutharga": "quote" };
+  if (text === "/deal") { const r = await ayu({ action: "deals" }); return sendTo(chat, r.text || "Tiada jawapan dari Ayu."); }
+  if (JENIS[text]) return ayuPreview(chat, JENIS[text], args);
+  if (text === "/bantuan" || text === "/help") return sendTo(chat, BANTUAN);
+
   const all = await readAll();
   if (text === "/laporan") {
     const s = all[leaderId(CONFIG)];
@@ -85,11 +96,61 @@ async function onMessage(m) {
     for (const [id, s] of open.slice(0, 8)) await sendTo(chat, `⚠️ ${nama(id)}\n\n${s.keputusan}`, decisionButtons(id));
     return;
   }
-  return sendTo(chat, "Arahan: /laporan · /keputusan");
+  return sendTo(chat, "Arahan: /laporan · /keputusan · /invois · /resit · /sebutharga · /deal · /bantuan");
+}
+
+const BANTUAN = `Arahan RoiBot
+/laporan — laporan harian Nadi
+/keputusan — perkara perlu keputusan
+/invois BL-D-001 — Ayu jana invois (ikut tracker + tab Item)
+/resit BL-D-001 359 DuitNow — rekod bayaran RM359 & jana resit
+/sebutharga BL-D-001 — Ayu jana sebut harga
+/deal — senarai deal belum dibayar penuh
+
+Ayu tunjuk butiran dahulu. Tekan ✅ Jana untuk dapat PDF. Ayu tidak hantar apa-apa kepada klien.`;
+
+// Pratonton dari Ayu + butang Jana / Batal. callback_data maks 64 bait: a|jenis|dealId|amaun|kaedah
+async function ayuPreview(chat, jenis, args) {
+  const dealId = (args[0] || "").toUpperCase();
+  if (!dealId) return sendTo(chat, jenis === "rcpt" ? "Contoh: /resit BL-D-001 359 DuitNow" : `Contoh: /${jenis === "inv" ? "invois" : "sebutharga"} BL-D-001`);
+  let amaun = "", kaedah = "";
+  if (jenis === "rcpt") {
+    amaun = String(args[1] || "").replace(/[^0-9.]/g, "");
+    if (!(Number(amaun) > 0)) return sendTo(chat, "Nyatakan amaun bayaran. Contoh: /resit " + dealId + " 359 DuitNow");
+    kaedah = args.slice(2).join(" ") || "Pindahan bank";
+  }
+  const r = await ayu({ action: "preview", jenis, dealId, amaun, kaedah });
+  if (!r.ok) return sendTo(chat, r.text || "Ayu tidak dapat sediakan pratonton.");
+  let data = ["a", jenis, dealId, amaun, kaedah].join("|");
+  while (Buffer.byteLength(data) > 64 && kaedah) { kaedah = kaedah.slice(0, -1); data = ["a", jenis, dealId, amaun, kaedah].join("|"); }
+  return sendTo(chat, r.text, [[{ text: "✅ Jana", callback_data: data }, { text: "❌ Batal", callback_data: "a|x" }]]);
+}
+
+async function onAyuButton(q, parts) {
+  const chat = q.message.chat.id;
+  if (parts[1] === "x") {
+    await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Dibatalkan" });
+    return tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n— ❌ Dibatalkan` });
+  }
+  const [, jenis, dealId, amaun, kaedah] = parts;
+  await tg("answerCallbackQuery", { callback_query_id: q.id, text: "⏳ Ayu sedang menjana…" });
+  await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n— ⏳ Ayu sedang menjana PDF…` });
+  const r = await ayu({ action: "jana", jenis, dealId, amaun, kaedah });
+  await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n— ${r.ok ? "✅ Siap" : "⚠️ Gagal"} (${jam()})` });
+  if (!r.ok) return sendTo(chat, r.text || "Ayu gagal menjana.");
+  if (r.file && r.file.base64) {
+    const d = await sendDocTo(chat, r.file.name, r.file.base64, r.text);
+    if (d && d.ok) return;
+  }
+  return sendTo(chat, r.text + (r.link ? "\n" + r.link : ""));
 }
 
 async function onButton(q) {
-  const chat = String(q.message && q.message.chat.id), [kind, id, ans] = String(q.data || "").split("|");
+  const chat = String(q.message && q.message.chat.id), parts = String(q.data || "").split("|"), [kind, id, ans] = parts;
+  if (kind === "a") {
+    if (chat !== danialChat()) return tg("answerCallbackQuery", { callback_query_id: q.id, text: "Hanya Danial boleh guna Ayu." });
+    return onAyuButton(q, parts);
+  }
   if (chat !== danialChat() || kind !== "d" || !AGENT_IDS.has(id) || !JAWAPAN[ans]) {
     return tg("answerCallbackQuery", { callback_query_id: q.id, text: "Hanya Danial boleh buat keputusan." });
   }
