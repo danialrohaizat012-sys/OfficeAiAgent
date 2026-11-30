@@ -44,7 +44,7 @@ button{margin-top:12px;width:100%;font-size:16px;font-weight:700;padding:13px;bo
 <input id="k" type="password" placeholder="Kod akses" autocomplete="current-password"><button id="b">Sambung</button><div id="o"></div></div>
 <script>document.getElementById("b").onclick=async()=>{const o=document.getElementById("o");o.textContent="Menyambung…";
 try{const r=await fetch("/api/telegram?setup=1",{headers:{"x-markas-code":document.getElementById("k").value.trim()},cache:"no-store"});const j=await r.json();
-o.textContent=j.ok?"✅ Berjaya! Bot "+(j.bot||"")+" disambung.\n\nLangkah seterusnya: buka bot dalam Telegram dan tekan Start untuk dapat Chat ID."+(j.danial?"\n\n✅ TELEGRAM_CHAT_DANIAL dah ada. Cuba hantar /laporan kepada bot.":""):"❌ "+(j.ralat||("Ralat "+r.status));}
+o.textContent=j.ok?"✅ Berjaya! Bot "+(j.bot||"")+" disambung.\\n\\nLangkah seterusnya: buka bot dalam Telegram dan tekan Start untuk dapat Chat ID."+(j.danial?"\\n\\n✅ TELEGRAM_CHAT_DANIAL dah ada. Cuba hantar /laporan kepada bot.":""):"❌ "+(j.ralat||("Ralat "+r.status));}
 catch(e){o.textContent="❌ Tak dapat hubungi server: "+e.message}};</script></body></html>`;
 
 async function setup(req, res) {
