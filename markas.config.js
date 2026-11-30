@@ -117,9 +117,9 @@ export default {
       tugas: ["Senarai 10 pelanggan sasaran", "Banding harga pesaing", "Ringkas maklum balas pengguna"] },
     { id: "mira", nama: "Mira", pejabat: "binalab", peranan: "Produk dan MVP", warna: "#B6EBC5", rambut: "tudung", warnaRambut: "#C9B6E8",
       tugas: ["Draf ciri MVP aplikasi utama", "Cadang 3 pakej harga", "Susun roadmap 4 minggu"] },
-    { id: "ayu", nama: "Ayu", pejabat: "binalab", peranan: "Admin dan customer care", warna: "#F2C14E", rambut: "tudung", warnaRambut: "#F4A6B8",
-      contohKeputusan: ["Klien minta tangguh bayaran ansuran kedua 2 minggu"],
-      tugas: ["Balas 8 pertanyaan pelanggan", "Susun tiket sokongan", "Jadual demo dengan prospek"] },
+    { id: "ayu", nama: "Ayu", pejabat: "binalab", peranan: "Admin BinaLab: jana sebut harga & invois dari tracker Deals, jejak bayaran", warna: "#F2C14E", rambut: "tudung", warnaRambut: "#F4A6B8",
+      contohKeputusan: ["Klien minta tangguh bayaran baki 2 minggu"],
+      tugas: ["Jana sebut harga dari tracker Deals", "Jana invois selepas serahan", "Semak invois belum dibayar"] },
 
     // Cipta Robo (status & tugas simulasi sahaja; NURI masih R&D)
     { id: "muhafiz", nama: "Muhafiz", pejabat: "ciptarobo", ketua: true, peranan: "Hardware & prototaip NURI (K151, Suit, Dock)", warna: "#4FBF9F", rambut: "kemas",

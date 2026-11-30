@@ -1,0 +1,286 @@
+/**
+ * AYU — Admin BinaLab: jana Sebut Harga dan Invois dari tracker Deals.
+ *
+ * Dipasang TERUS dalam Google Sheet "BinaLab | Deals & Kutipan Tracker"
+ * (Extensions → Apps Script). Menu "Ayu (BinaLab)" akan muncul dalam sheet.
+ *
+ * Cara kerja:
+ *   1. Pilih satu baris dalam tab Deals.
+ *   2. Menu Ayu → Jana sebut harga / Jana invois.
+ *   3. Ayu salin template AUTO (Google Slides), isi maklumat, simpan salinan + PDF
+ *      dalam folder BINALAB/Klien/<nama klien>, dan tulis nombor, tarikh serta link
+ *      PDF semula dalam baris tersebut.
+ *
+ * TIADA mesej dihantar kepada klien. Danial semak PDF dan hantar sendiri.
+ * Tiada ID fail atau data klien dalam kod ini (repo public). Template dicari ikut nama
+ * dan ID disimpan dalam Script Properties semasa "Sediakan Ayu".
+ *
+ * Pilihan (Script Properties): MARKAS_URL + MARKAS_AGENT_KEY → status ringkas ke
+ * dashboard Markas (nombor dokumen sahaja, tanpa nama klien atau amaun).
+ */
+
+var AYU = {
+  AGENT: 'ayu',
+  TZ: 'Asia/Kuala_Lumpur',
+  TEMPLATE_QUOTE: 'BinaLab - Sebut Harga AUTO (jangan ubah)',
+  TEMPLATE_INV: 'BinaLab - Invois AUTO (jangan ubah)',
+  CLIENT_FOLDER: 'Klien',
+  SHEET_DEALS: 'Deals',
+  SHEET_ITEM: 'Item',
+  SAH_HARI: 30,
+  BAYAR_HARI: 7,
+  MAX_ITEM: 3
+};
+
+var COL = {
+  id: 'Deal ID', klien: 'Nama perniagaan', pic: 'PIC klien', tel: 'No. telefon', jenis: 'Jenis',
+  peringkat: 'Peringkat', noQ: 'No. quotation', tarikhQ: 'Tarikh quotation',
+  kos: 'Kos pembinaan (RM)', maint: 'Maintenance bulanan (RM)', db: 'Database', domain: 'Domain (anggaran RM/tahun)',
+  tarikhSerah: 'Tarikh serah', noInv: 'No. invois', tarikhInv: 'Tarikh invois', jumInv: 'Jumlah invois (RM)',
+  dibayar: 'Jumlah dibayar (RM)', tarikhBayar: 'Tarikh bayar',
+  projek: 'Nama projek', ringkasan: 'Ringkasan projek', emel: 'E-mel klien', alamat: 'Alamat klien',
+  tempoh: 'Tempoh siap (hari bekerja)', linkQ: 'Link sebut harga', linkInv: 'Link invois'
+};
+var NEW_COLS = [COL.projek, COL.ringkasan, COL.emel, COL.alamat, COL.tempoh, COL.linkQ, COL.linkInv];
+var ITEM_HEAD = ['Deal ID', 'Dokumen', 'Perkara', 'Qty', 'Harga seunit (RM)', 'Amaun (RM)'];
+
+var KIND = {
+  quote: { label: 'Sebut harga', prefix: 'BL-Q', noCol: COL.noQ, dateCol: COL.tarikhQ, linkCol: COL.linkQ, tplKey: 'TPL_QUOTE', tplName: AYU.TEMPLATE_QUOTE, stage: '4 Quotation dihantar' },
+  inv:   { label: 'Invois',      prefix: 'BL-INV', noCol: COL.noInv, dateCol: COL.tarikhInv, linkCol: COL.linkInv, tplKey: 'TPL_INV', tplName: AYU.TEMPLATE_INV, stage: '7 Siap & diserah' }
+};
+
+// ---------------------------------------------------------------- menu
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Ayu (BinaLab)')
+    .addItem('Jana sebut harga (baris dipilih)', 'janaSebutHarga')
+    .addItem('Jana invois (baris dipilih)', 'janaInvois')
+    .addSeparator()
+    .addItem('Sediakan Ayu (sekali sahaja)', 'sediakanAyu')
+    .addToUi();
+}
+function janaSebutHarga() { jana_('quote'); }
+function janaInvois() { jana_('inv'); }
+
+// ---------------------------------------------------------------- setup
+function sediakanAyu() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties();
+  var deals = ss.getSheetByName(AYU.SHEET_DEALS);
+  if (!deals) throw new Error('Tab "' + AYU.SHEET_DEALS + '" tiada.');
+
+  // 1. lajur baru dalam Deals (tambah di hujung kalau belum ada)
+  var head = deals.getRange(1, 1, 1, deals.getLastColumn()).getValues()[0];
+  var added = [];
+  NEW_COLS.forEach(function (name) {
+    if (head.indexOf(name) >= 0) return;
+    var c = deals.getLastColumn() + 1;
+    deals.getRange(1, deals.getLastColumn(), 1, 1).copyTo(deals.getRange(1, c), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    deals.getRange(1, c).setValue(name);
+    deals.setColumnWidth(c, name.indexOf('Link') === 0 || name.indexOf('Ringkasan') === 0 || name.indexOf('Alamat') === 0 ? 220 : 150);
+    added.push(name);
+  });
+
+  // 2. tab Item (perkara bagi setiap dokumen, maksimum 3 baris)
+  var item = ss.getSheetByName(AYU.SHEET_ITEM);
+  if (!item) {
+    item = ss.insertSheet(AYU.SHEET_ITEM);
+    item.getRange(1, 1, 1, ITEM_HEAD.length).setValues([ITEM_HEAD]).setFontWeight('bold').setFontColor('#ffffff').setBackground('#0E624D');
+    item.setFrozenRows(1);
+    item.setColumnWidths(1, 2, 120); item.setColumnWidth(3, 320); item.setColumnWidths(4, 3, 120);
+    var rule = SpreadsheetApp.newDataValidation().requireValueInList([KIND.quote.label, KIND.inv.label], true).build();
+    item.getRange(2, 2, 300, 1).setDataValidation(rule);
+    var f = [];
+    for (var r = 2; r <= 301; r++) f.push(['=IF(OR(D' + r + '="",E' + r + '=""),"",D' + r + '*E' + r + ')']);
+    item.getRange(2, 6, 300, 1).setFormulas(f);
+    item.getRange(2, 5, 300, 2).setNumberFormat('#,##0.00');
+    added.push('tab Item');
+  }
+
+  // 3. template AUTO dan folder Klien
+  var tq = findOne_(KIND.quote.tplName), ti = findOne_(KIND.inv.tplName);
+  props.setProperty(KIND.quote.tplKey, tq.getId());
+  props.setProperty(KIND.inv.tplKey, ti.getId());
+  var parent = tq.getParents().hasNext() ? tq.getParents().next() : DriveApp.getRootFolder();
+  var klien = parent.getFoldersByName(AYU.CLIENT_FOLDER);
+  var kf = klien.hasNext() ? klien.next() : parent.createFolder(AYU.CLIENT_FOLDER);
+  props.setProperty('FOLDER_KLIEN', kf.getId());
+
+  ui.alert('Ayu sedia ✅',
+    'Template dijumpai dan folder "' + parent.getName() + '/' + AYU.CLIENT_FOLDER + '" disediakan.\n' +
+    (added.length ? 'Ditambah: ' + added.join(', ') + '.\n' : '') +
+    '\nCara guna: pilih satu baris dalam tab Deals, kemudian menu Ayu → Jana sebut harga.',
+    ui.ButtonSet.OK);
+}
+
+function findOne_(name) {
+  var it = DriveApp.getFilesByName(name), f = null, n = 0;
+  while (it.hasNext()) { var x = it.next(); if (!x.isTrashed()) { f = f || x; n++; } }
+  if (!f) throw new Error('Template "' + name + '" tidak dijumpai dalam Drive.');
+  if (n > 1) Logger.log('Amaran: ' + n + ' fail bernama "' + name + '". Guna yang pertama.');
+  return f;
+}
+
+// ---------------------------------------------------------------- jana dokumen
+function jana_(kindKey) {
+  var K = KIND[kindKey], ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActiveSpreadsheet();
+  var props = PropertiesService.getScriptProperties().getProperties();
+  if (!props[K.tplKey] || !props.FOLDER_KLIEN) { ui.alert('Sila jalankan menu Ayu → "Sediakan Ayu" dahulu.'); return; }
+
+  var sh = ss.getActiveSheet();
+  if (sh.getName() !== AYU.SHEET_DEALS) { ui.alert('Pilih satu baris dalam tab "Deals" dahulu.'); return; }
+  var rowN = sh.getActiveRange().getRow();
+  if (rowN < 2) { ui.alert('Pilih baris deal (bukan baris tajuk).'); return; }
+
+  var lastCol = sh.getLastColumn();
+  var head = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  var col = {}; head.forEach(function (h, i) { col[h] = i; });
+  [COL.klien, K.noCol, K.dateCol, K.linkCol].forEach(function (h) {
+    if (!(h in col)) throw new Error('Lajur "' + h + '" tiada. Jalankan "Sediakan Ayu".');
+  });
+  var row = sh.getRange(rowN, 1, 1, lastCol).getValues()[0];
+  var v = function (h) { return h in col ? row[col[h]] : ''; };
+
+  var deal = {
+    id: str_(v(COL.id)), klien: str_(v(COL.klien)), pic: str_(v(COL.pic)), tel: str_(v(COL.tel)), emel: str_(v(COL.emel)),
+    alamat: str_(v(COL.alamat)), jenis: str_(v(COL.jenis)), projek: str_(v(COL.projek)), ringkasan: str_(v(COL.ringkasan)),
+    kos: num_(v(COL.kos)), maint: num_(v(COL.maint)), db: str_(v(COL.db)), domain: num_(v(COL.domain)),
+    tempoh: str_(v(COL.tempoh)), noQ: str_(v(COL.noQ)), tarikhSerah: v(COL.tarikhSerah),
+    dibayar: num_(v(COL.dibayar)), tarikhBayar: v(COL.tarikhBayar), peringkat: str_(v(COL.peringkat))
+  };
+  if (!deal.klien) { ui.alert('Isi "Nama perniagaan" dahulu.'); return; }
+
+  var items = itemsFor_(ss, deal, K.label);
+  if (!items.length) { ui.alert('Tiada amaun. Isi "Kos pembinaan (RM)" atau tambah baris dalam tab Item untuk Deal ID ini.'); return; }
+  if (items.length > AYU.MAX_ITEM) { ui.alert('Template muat ' + AYU.MAX_ITEM + ' baris perkara sahaja. Gabungkan perkara dalam tab Item.'); return; }
+
+  // nombor dokumen: guna semula kalau baris ini sudah ada nombor
+  var now = new Date(), year = Utilities.formatDate(now, AYU.TZ, 'yyyy');
+  var no = str_(v(K.noCol));
+  if (no) {
+    var ans = ui.alert(K.label + ' ' + no + ' sudah wujud', 'Jana semula dengan nombor yang sama? (Fail lama tidak dipadam.)', ui.ButtonSet.YES_NO);
+    if (ans !== ui.Button.YES) return;
+  } else {
+    no = nextNumber_(K.prefix, year, sh.getRange(2, col[K.noCol] + 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().map(function (r) { return r[0]; }));
+  }
+
+  var tokens = kindKey === 'quote' ? quoteTokens_(deal, items, no, now) : invoiceTokens_(deal, items, no, now);
+
+  // salin template → isi → PDF dalam folder klien
+  var folder = clientFolder_(props.FOLDER_KLIEN, deal.klien);
+  var name = no + ' - ' + deal.klien;
+  var copy = DriveApp.getFileById(props[K.tplKey]).makeCopy(name, folder);
+  var pres = SlidesApp.openById(copy.getId());
+  Object.keys(tokens).forEach(function (k) { pres.replaceAllText('{{' + k + '}}', tokens[k]); });
+  pres.saveAndClose();
+  var pdf = folder.createFile(copy.getAs(MimeType.PDF).setName(name + '.pdf'));
+
+  // tulis semula dalam Deals
+  var set = function (h, val) { if (h in col) sh.getRange(rowN, col[h] + 1).setValue(val); };
+  set(K.noCol, no);
+  set(K.dateCol, now);
+  sh.getRange(rowN, col[K.linkCol] + 1).setRichTextValue(
+    SpreadsheetApp.newRichTextValue().setText(name + '.pdf').setLinkUrl(pdf.getUrl()).build());
+  if (kindKey === 'inv') set(COL.jumInv, sum_(items));
+  if (stageNo_(deal.peringkat) < stageNo_(K.stage)) set(COL.peringkat, K.stage);
+
+  markas_(props, K.label + ' ' + no + ' disediakan');
+
+  var html = HtmlService.createHtmlOutput(
+    '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6">' +
+    '<b>' + esc_(K.label) + ' ' + esc_(no) + '</b> siap untuk ' + esc_(deal.klien) + '.<br><br>' +
+    '📄 <a href="' + pdf.getUrl() + '" target="_blank">Buka PDF</a><br>' +
+    '✏️ <a href="' + copy.getUrl() + '" target="_blank">Edit salinan (Google Slides)</a><br>' +
+    '📁 <a href="' + folder.getUrl() + '" target="_blank">Folder klien</a><br><br>' +
+    '<span style="color:#667085">Semak dahulu sebelum hantar. Jika anda edit salinan, muat turun semula sebagai PDF (File → Download → PDF).</span></div>'
+  ).setWidth(420).setHeight(230);
+  ui.showModelessDialog(html, 'Ayu: ' + K.label + ' siap');
+}
+
+// ---------------------------------------------------------------- isi kandungan (fungsi tulen, diuji)
+function quoteTokens_(d, items, no, now) {
+  var t = base_(d, items, no, now);
+  t.SAH = fmtDate_(addDays_(now, AYU.SAH_HARI));
+  t.PROJEK = d.projek || defaultProjek_(d);
+  t.RINGKASAN = d.ringkasan || ' ';
+  t.TEMPOH = d.tempoh ? d.tempoh + ' hari bekerja selepas setuju dan bahan lengkap diterima' : 'Dimaklumkan selepas skop dimuktamadkan';
+  t.MAINT = d.maint > 0 ? 'Maintenance: RM ' + money_(d.maint) + ' / bulan (hosting, pembetulan bug, backup, 2 perubahan kecil)' : 'Maintenance: tidak termasuk dalam sebut harga ini.';
+  t.DB = /berbayar/i.test(d.db) ? 'Database: pakej berbayar dinasihatkan. Kos ikut penyedia, dimaklumkan sebelum dilanggan.'
+       : /tiada/i.test(d.db) ? 'Database: tidak diperlukan untuk projek ini.'
+       : 'Database: pakej percuma. Pakej berbayar hanya jika perlu, dimaklumkan dahulu.';
+  t.DOMAIN = d.domain > 0 ? 'Domain: anggaran RM ' + money_(d.domain) + ' / tahun, harga sebenar disahkan sebelum dibeli.'
+           : 'Domain: dinasihatkan mengikut nama yang dipilih, harga disahkan sebelum dibeli.';
+  return t;
+}
+
+function invoiceTokens_(d, items, no, now) {
+  var t = base_(d, items, no, now), total = sum_(items), baki = total - d.dibayar;
+  t.DUE = fmtDate_(addDays_(now, AYU.BAYAR_HARI));
+  t.PROJEK = d.projek || defaultProjek_(d);
+  t.RUJUKAN = 'Rujukan sebut harga: ' + (d.noQ || '-') + '  •  Tarikh serahan: ' + (isDate_(d.tarikhSerah) ? fmtDate_(d.tarikhSerah) : '-');
+  t.DIBAYAR = money_(d.dibayar);
+  t.PELARASAN = '0.00';
+  t.BAKI = money_(Math.max(baki, 0));
+  t.STATUS = baki <= 0.005 ? 'DIBAYAR' : d.dibayar > 0 ? 'SEBAHAGIAN' : 'BELUM BAYAR';
+  t.TARIKH_BAYAR = isDate_(d.tarikhBayar) && d.dibayar > 0 ? fmtDate_(d.tarikhBayar) : '-';
+  return t;
+}
+
+function base_(d, items, no, now) {
+  var t = {
+    NO: no, KLIEN: d.klien,
+    PIC: [d.pic, [d.emel, d.tel].filter(Boolean).join(' / ')].filter(Boolean).join('  •  ') || ' ',
+    ALAMAT: d.alamat || ' ', TARIKH: fmtDate_(now), JUMLAH: money_(sum_(items))
+  };
+  for (var i = 0; i < AYU.MAX_ITEM; i++) {
+    var it = items[i];
+    t['I' + (i + 1)] = it ? it.perkara : '';
+    t['Q' + (i + 1)] = it ? String(it.qty) : '';
+    t['A' + (i + 1)] = it ? money_(it.qty * it.harga) : '';
+  }
+  return t;
+}
+
+function itemsFor_(ss, d, label) {
+  var out = [], sh = ss.getSheetByName(AYU.SHEET_ITEM);
+  if (sh && d.id && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(function (r) {
+      if (str_(r[0]) === d.id && str_(r[1]) === label && str_(r[2])) out.push({ perkara: str_(r[2]), qty: num_(r[3]) || 1, harga: num_(r[4]) });
+    });
+  }
+  if (!out.length && d.kos > 0) out.push({ perkara: 'Pembinaan ' + (d.jenis ? d.jenis.toLowerCase() : 'sistem') + ': ' + (d.projek || d.klien), qty: 1, harga: d.kos });
+  return out;
+}
+
+function nextNumber_(prefix, year, values) {
+  var re = new RegExp('^' + prefix + '-' + year + '-(\\d+)$'), max = 0;
+  values.forEach(function (x) { var m = re.exec(String(x).trim()); if (m) max = Math.max(max, parseInt(m[1], 10)); });
+  return prefix + '-' + year + '-' + ('00' + (max + 1)).slice(-3);
+}
+
+function defaultProjek_(d) { return (d.jenis || 'Sistem') + ' untuk ' + d.klien; }
+function stageNo_(s) { var m = /^(\d)/.exec(String(s || '')); return m ? parseInt(m[1], 10) : 0; }
+function sum_(items) { return items.reduce(function (a, it) { return a + it.qty * it.harga; }, 0); }
+function money_(n) { var s = (Math.round(Number(n || 0) * 100) / 100).toFixed(2).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; }
+function num_(x) { if (typeof x === 'number') return x; var n = parseFloat(String(x || '').replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; }
+function str_(x) { return x == null ? '' : String(x).trim(); }
+function isDate_(x) { return Object.prototype.toString.call(x) === '[object Date]' && !isNaN(x.getTime()); }
+function addDays_(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+function fmtDate_(d) { return Utilities.formatDate(d, AYU.TZ, 'dd MMM yyyy'); }
+function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+function clientFolder_(rootId, klien) {
+  var root = DriveApp.getFolderById(rootId), safe = klien.replace(/[\\\/:*?"<>|#]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  var it = root.getFoldersByName(safe);
+  return it.hasNext() ? it.next() : root.createFolder(safe);
+}
+
+// ---------------------------------------------------------------- Markas (pilihan)
+function markas_(p, sedang) {
+  if (!p.MARKAS_URL || !p.MARKAS_AGENT_KEY) return;
+  try {
+    UrlFetchApp.fetch(p.MARKAS_URL.replace(/\/$/, '') + '/api/status', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + p.MARKAS_AGENT_KEY },
+      payload: JSON.stringify({ agent: AYU.AGENT, sedang: sedang, sibuk: false })
+    });
+  } catch (e) { Logger.log('Markas: ' + e); }
+}

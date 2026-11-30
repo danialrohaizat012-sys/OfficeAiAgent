@@ -131,6 +131,7 @@ Jawapan `{"ok":true,...}` = berjaya. Dashboard mod Hidup kemas kini dalam ~20 sa
 | **Lina + Faris** | Google Apps Script "Meney – Markas" | Setiap jam 9 pagi–11 malam: jualan, untung, tunai, repair (Firebase POS, baca sahaja) | `agents/meney/CARA-PASANG.md` |
 | **Nadi** | Vercel Cron (`api/nadi.js`, `vercel.json`) | Setiap pagi ~8:30: rumus report semua agent + senarai perlu keputusan + agent senyap; dihantar ke Telegram Danial | perlu `CRON_SECRET` di Vercel |
 | **Syafiq** (GilaPips) | Google Apps Script "GilaPips – Markas" | Setiap 3 jam: jumlah ahli, ahli baru, permintaan pengesahan menunggu (Firestore `gilapips`, kiraan sahaja) | `agents/gilapips/CARA-PASANG.md` |
+| **Ayu** | Apps Script dalam Google Sheet tracker Deals BinaLab | Menu dalam sheet: jana sebut harga dan invois (Google Slides + PDF) dalam folder klien, isi nombor & link semula dalam tracker | `agents/ayu/CARA-PASANG.md` |
 | **Telegram Bot** | `api/telegram.js` + Apps Script | Nadi → Danial (laporan pagi, keputusan dengan butang Setuju/Tolak), Faris → Amirul (follow-up repair + WhatsApp), Hakim → Fakhri (5 prospek + WhatsApp) | `agents/TELEGRAM.md` |
 
 Agent lain masih guna data contoh sehingga disambung. Agent boleh hantar `angka` (maks 8 nombor ringkas) bersama status: dipapar di dinding skrin Pejabat CEO; `transaksiHari` Lina cetus pelanggan 3D masuk Meney.
