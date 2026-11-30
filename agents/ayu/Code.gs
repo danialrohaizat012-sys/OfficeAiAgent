@@ -1,5 +1,5 @@
 /**
- * AYU — Admin BinaLab: jana Sebut Harga dan Invois dari tracker Deals.
+ * AYU — Admin BinaLab: jana Sebut Harga, Invois dan Resit dari tracker Deals.
  *
  * Dipasang TERUS dalam Google Sheet "BinaLab | Deals & Kutipan Tracker"
  * (Extensions → Apps Script). Menu "Ayu (BinaLab)" akan muncul dalam sheet.
@@ -24,6 +24,7 @@ var AYU = {
   TZ: 'Asia/Kuala_Lumpur',
   TEMPLATE_QUOTE: 'BinaLab - Sebut Harga AUTO (jangan ubah)',
   TEMPLATE_INV: 'BinaLab - Invois AUTO (jangan ubah)',
+  TEMPLATE_RCPT: 'BinaLab - Resit AUTO (jangan ubah)',
   CLIENT_FOLDER: 'Klien',
   SHEET_DEALS: 'Deals',
   SHEET_ITEM: 'Item',
@@ -39,14 +40,16 @@ var COL = {
   tarikhSerah: 'Tarikh serah', noInv: 'No. invois', tarikhInv: 'Tarikh invois', jumInv: 'Jumlah invois (RM)',
   dibayar: 'Jumlah dibayar (RM)', tarikhBayar: 'Tarikh bayar',
   projek: 'Nama projek', ringkasan: 'Ringkasan projek', emel: 'E-mel klien', alamat: 'Alamat klien',
-  tempoh: 'Tempoh siap (hari bekerja)', linkQ: 'Link sebut harga', linkInv: 'Link invois'
+  tempoh: 'Tempoh siap (hari bekerja)', linkQ: 'Link sebut harga', linkInv: 'Link invois',
+  kaedah: 'Kaedah bayaran', noR: 'No. resit', linkR: 'Link resit'
 };
-var NEW_COLS = [COL.projek, COL.ringkasan, COL.emel, COL.alamat, COL.tempoh, COL.linkQ, COL.linkInv];
+var NEW_COLS = [COL.projek, COL.ringkasan, COL.emel, COL.alamat, COL.tempoh, COL.linkQ, COL.linkInv, COL.kaedah, COL.noR, COL.linkR];
 var ITEM_HEAD = ['Deal ID', 'Dokumen', 'Perkara', 'Qty', 'Harga seunit (RM)', 'Amaun (RM)'];
 
 var KIND = {
   quote: { label: 'Sebut harga', prefix: 'BL-Q', noCol: COL.noQ, dateCol: COL.tarikhQ, linkCol: COL.linkQ, tplKey: 'TPL_QUOTE', tplName: AYU.TEMPLATE_QUOTE, stage: '4 Quotation dihantar' },
-  inv:   { label: 'Invois',      prefix: 'BL-INV', noCol: COL.noInv, dateCol: COL.tarikhInv, linkCol: COL.linkInv, tplKey: 'TPL_INV', tplName: AYU.TEMPLATE_INV, stage: '7 Siap & diserah' }
+  inv:   { label: 'Invois',      prefix: 'BL-INV', noCol: COL.noInv, dateCol: COL.tarikhInv, linkCol: COL.linkInv, tplKey: 'TPL_INV', tplName: AYU.TEMPLATE_INV, stage: '7 Siap & diserah' },
+  rcpt:  { label: 'Resit',       prefix: 'BL-R',   noCol: COL.noR,   dateCol: null,          linkCol: COL.linkR,   tplKey: 'TPL_RCPT', tplName: AYU.TEMPLATE_RCPT, stage: '8 Dibayar' }
 };
 
 // ---------------------------------------------------------------- menu
@@ -54,12 +57,14 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Ayu (BinaLab)')
     .addItem('Jana sebut harga (baris dipilih)', 'janaSebutHarga')
     .addItem('Jana invois (baris dipilih)', 'janaInvois')
+    .addItem('Jana resit (baris dipilih)', 'janaResit')
     .addSeparator()
     .addItem('Sediakan Ayu (sekali sahaja)', 'sediakanAyu')
     .addToUi();
 }
 function janaSebutHarga() { jana_('quote'); }
 function janaInvois() { jana_('inv'); }
+function janaResit() { jana_('rcpt'); }
 
 // ---------------------------------------------------------------- setup
 function sediakanAyu() {
@@ -98,9 +103,10 @@ function sediakanAyu() {
   }
 
   // 3. template AUTO dan folder Klien
-  var tq = findOne_(KIND.quote.tplName), ti = findOne_(KIND.inv.tplName);
+  var tq = findOne_(KIND.quote.tplName), ti = findOne_(KIND.inv.tplName), tr = findOne_(KIND.rcpt.tplName);
   props.setProperty(KIND.quote.tplKey, tq.getId());
   props.setProperty(KIND.inv.tplKey, ti.getId());
+  props.setProperty(KIND.rcpt.tplKey, tr.getId());
   var parent = tq.getParents().hasNext() ? tq.getParents().next() : DriveApp.getRootFolder();
   var klien = parent.getFoldersByName(AYU.CLIENT_FOLDER);
   var kf = klien.hasNext() ? klien.next() : parent.createFolder(AYU.CLIENT_FOLDER);
@@ -135,7 +141,7 @@ function jana_(kindKey) {
   var lastCol = sh.getLastColumn();
   var head = sh.getRange(1, 1, 1, lastCol).getValues()[0];
   var col = {}; head.forEach(function (h, i) { col[h] = i; });
-  [COL.klien, K.noCol, K.dateCol, K.linkCol].forEach(function (h) {
+  [COL.klien, K.noCol, K.dateCol, K.linkCol].filter(Boolean).forEach(function (h) {
     if (!(h in col)) throw new Error('Lajur "' + h + '" tiada. Jalankan "Sediakan Ayu".');
   });
   var row = sh.getRange(rowN, 1, 1, lastCol).getValues()[0];
@@ -146,11 +152,13 @@ function jana_(kindKey) {
     alamat: str_(v(COL.alamat)), jenis: str_(v(COL.jenis)), projek: str_(v(COL.projek)), ringkasan: str_(v(COL.ringkasan)),
     kos: num_(v(COL.kos)), maint: num_(v(COL.maint)), db: str_(v(COL.db)), domain: num_(v(COL.domain)),
     tempoh: str_(v(COL.tempoh)), noQ: str_(v(COL.noQ)), tarikhSerah: v(COL.tarikhSerah),
-    dibayar: num_(v(COL.dibayar)), tarikhBayar: v(COL.tarikhBayar), peringkat: str_(v(COL.peringkat))
+    dibayar: num_(v(COL.dibayar)), tarikhBayar: v(COL.tarikhBayar), peringkat: str_(v(COL.peringkat)),
+    noInv: str_(v(COL.noInv)), jumInv: num_(v(COL.jumInv)), kaedah: str_(v(COL.kaedah))
   };
   if (!deal.klien) { ui.alert('Isi "Nama perniagaan" dahulu.'); return; }
 
-  var items = itemsFor_(ss, deal, K.label);
+  if (kindKey === 'rcpt' && !(deal.dibayar > 0)) { ui.alert('Isi "Jumlah dibayar (RM)" dan "Tarikh bayar" dahulu (amaun yang klien dah bayar).'); return; }
+  var items = kindKey === 'rcpt' ? receiptItems_(deal) : itemsFor_(ss, deal, K.label);
   if (!items.length) { ui.alert('Tiada amaun. Isi "Kos pembinaan (RM)" atau tambah baris dalam tab Item untuk Deal ID ini.'); return; }
   if (items.length > AYU.MAX_ITEM) { ui.alert('Template muat ' + AYU.MAX_ITEM + ' baris perkara sahaja. Gabungkan perkara dalam tab Item.'); return; }
 
@@ -164,7 +172,9 @@ function jana_(kindKey) {
     no = nextNumber_(K.prefix, year, sh.getRange(2, col[K.noCol] + 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().map(function (r) { return r[0]; }));
   }
 
-  var tokens = kindKey === 'quote' ? quoteTokens_(deal, items, no, now) : invoiceTokens_(deal, items, no, now);
+  var tokens = kindKey === 'quote' ? quoteTokens_(deal, items, no, now)
+             : kindKey === 'inv' ? invoiceTokens_(deal, items, no, now)
+             : receiptTokens_(deal, items, no, now);
 
   // salin template → isi → PDF dalam folder klien
   var folder = clientFolder_(props.FOLDER_KLIEN, deal.klien);
@@ -178,11 +188,13 @@ function jana_(kindKey) {
   // tulis semula dalam Deals
   var set = function (h, val) { if (h in col) sh.getRange(rowN, col[h] + 1).setValue(val); };
   set(K.noCol, no);
-  set(K.dateCol, now);
+  if (K.dateCol) set(K.dateCol, now);
+  if (kindKey === 'rcpt' && !isDate_(deal.tarikhBayar)) set(COL.tarikhBayar, now);
   sh.getRange(rowN, col[K.linkCol] + 1).setRichTextValue(
     SpreadsheetApp.newRichTextValue().setText(name + '.pdf').setLinkUrl(pdf.getUrl()).build());
   if (kindKey === 'inv') set(COL.jumInv, sum_(items));
-  if (stageNo_(deal.peringkat) < stageNo_(K.stage)) set(COL.peringkat, K.stage);
+  var fullyPaid = kindKey !== 'rcpt' || !(deal.jumInv > 0) || deal.dibayar >= deal.jumInv - 0.005;
+  if (fullyPaid && stageNo_(deal.peringkat) < stageNo_(K.stage)) set(COL.peringkat, K.stage);
 
   markas_(props, K.label + ' ' + no + ' disediakan');
 
@@ -223,6 +235,22 @@ function invoiceTokens_(d, items, no, now) {
   t.BAKI = money_(Math.max(baki, 0));
   t.STATUS = baki <= 0.005 ? 'DIBAYAR' : d.dibayar > 0 ? 'SEBAHAGIAN' : 'BELUM BAYAR';
   t.TARIKH_BAYAR = isDate_(d.tarikhBayar) && d.dibayar > 0 ? fmtDate_(d.tarikhBayar) : '-';
+  return t;
+}
+
+// Resit: satu baris "Bayaran bagi invois ..." dengan amaun dalam "Jumlah dibayar (RM)"
+function receiptItems_(d) {
+  return d.dibayar > 0 ? [{ perkara: 'Bayaran bagi invois ' + (d.noInv || (d.projek || d.klien)), qty: 1, harga: d.dibayar }] : [];
+}
+
+function receiptTokens_(d, items, no, now) {
+  var t = base_(d, items, no, now), baki = d.jumInv > 0 ? Math.max(d.jumInv - d.dibayar, 0) : 0;
+  t.TARIKH = fmtDate_(isDate_(d.tarikhBayar) ? d.tarikhBayar : now);
+  t.KAEDAH = d.kaedah || 'Pindahan bank';
+  t.PROJEK = d.projek || defaultProjek_(d);
+  t.RUJUKAN = 'Rujukan invois: ' + (d.noInv || '-');
+  t.CATATAN = 'Terima kasih. ' + (d.jumInv > 0 ? (baki <= 0.005 ? 'Invois ini telah dibayar sepenuhnya. ' : 'Baki invois selepas bayaran ini: RM ' + money_(baki) + '. ') : '') +
+    'Resit ini dijana komputer, tiada tandatangan diperlukan.';
   return t;
 }
 

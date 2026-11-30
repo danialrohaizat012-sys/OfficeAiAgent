@@ -1,8 +1,8 @@
 # Cara pasang Ayu (sebut harga & invois BinaLab)
 
-Ayu jana **Sebut Harga** dan **Invois** BinaLab (milik ROI Resources) terus dari Google Sheet
+Ayu jana **Sebut Harga**, **Invois** dan **Resit** BinaLab (milik ROI Resources) terus dari Google Sheet
 **"BinaLab | Deals & Kutipan Tracker"**, guna template **"BinaLab - Sebut Harga AUTO (jangan ubah)"**
-dan **"BinaLab - Invois AUTO (jangan ubah)"** dalam folder BINALAB di Drive.
+**"BinaLab - Invois AUTO (jangan ubah)"** dan **"BinaLab - Resit AUTO (jangan ubah)"** dalam folder BINALAB di Drive.
 
 Hasil disimpan dalam **BINALAB / Klien / <nama klien>**: satu salinan Google Slides (boleh diedit) dan satu PDF.
 Ayu **tidak** hantar apa-apa kepada klien. Awak semak PDF dan hantar sendiri.
@@ -46,6 +46,18 @@ Ayu **tidak** hantar apa-apa kepada klien. Awak semak PDF dan hantar sendiri.
 3. Pilih baris → **Ayu (BinaLab) → Jana invois (baris dipilih)**.
 4. Ayu isi No. invois (BL-INV-2026-001), Tarikh invois, Jumlah invois, Link invois, dan tukar
    Peringkat ke "7 Siap & diserah". Halaman 2 invois kira baki dan status (BELUM BAYAR / SEBAHAGIAN / DIBAYAR).
+
+### Resit (selepas klien bayar)
+1. Isi **Jumlah dibayar (RM)**, **Tarikh bayar** dan **Kaedah bayaran** (contoh: Pindahan bank, DuitNow, Tunai).
+2. Pilih baris → **Ayu (BinaLab) → Jana resit (baris dipilih)**.
+3. Ayu isi No. resit (BL-R-2026-001), Link resit, dan tukar Peringkat ke "8 Dibayar" jika bayaran penuh.
+   Resit tunjuk baki invois yang tinggal (jika ada).
+4. Versi ini: satu resit bagi jumlah dalam "Jumlah dibayar". Untuk bayaran ansuran, jana resit
+   selepas setiap bayaran (Jumlah dibayar ialah jumlah terkumpul) atau edit salinan resit.
+
+### Kalau dah pasang versi lama
+Salin semula `Code.gs` terkini ke Apps Script, Save, kemudian jalankan **Sediakan Ayu** sekali lagi.
+Ayu tambah lajur Kaedah bayaran, No. resit dan Link resit, dan cari template resit.
 
 ### Ubah sebelum hantar
 Buka salinan Google Slides, ubah apa yang perlu, kemudian **File → Download → PDF**.
