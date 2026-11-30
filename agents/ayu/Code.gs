@@ -72,8 +72,10 @@ function sediakanAyu() {
   var added = [];
   NEW_COLS.forEach(function (name) {
     if (head.indexOf(name) >= 0) return;
-    var c = deals.getLastColumn() + 1;
-    deals.getRange(1, deals.getLastColumn(), 1, 1).copyTo(deals.getRange(1, c), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    var last = deals.getLastColumn();
+    if (last >= deals.getMaxColumns()) deals.insertColumnsAfter(deals.getMaxColumns(), 1);   // sheet penuh: tambah lajur dahulu
+    var c = last + 1;
+    deals.getRange(1, last, 1, 1).copyTo(deals.getRange(1, c), SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
     deals.getRange(1, c).setValue(name);
     deals.setColumnWidth(c, name.indexOf('Link') === 0 || name.indexOf('Ringkasan') === 0 || name.indexOf('Alamat') === 0 ? 220 : 150);
     added.push(name);
