@@ -278,6 +278,8 @@ function doPost(e) {
 function telegramAction_(b) {
   var ss = ss_();
   if (b.action === 'deals') return { ok: true, text: dealsText_(ss) };
+  if (b.action === 'senarai') return { ok: true, deals: dealsList_(ss) };
+  if (b.action === 'simpan_jana') return simpanJana_(ss, b.plan || {});
   var kindKey = b.jenis, K = KIND[kindKey];
   if (!K) return { ok: false, text: 'Jenis dokumen tidak dikenali.' };
   var rowN = findRow_(ss, b.dealId || '');
@@ -317,6 +319,83 @@ function previewText_(kindKey, ctx, pay) {
   }
   L.push('No.: ' + num.no + (num.reuse ? ' (nombor sedia ada)' : ' (baru)'));
   return L.join('\n');
+}
+
+// Senarai ringkas untuk AI padankan nama klien → Deal ID (tiada telefon/amaun)
+function dealsList_(ss) {
+  var sh = ss.getSheetByName(AYU.SHEET_DEALS), lastCol = sh.getLastColumn(), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  var head = sh.getRange(1, 1, 1, lastCol).getValues()[0], col = {}; head.forEach(function (h, i) { col[h] = i; });
+  return sh.getRange(2, 1, n, lastCol).getValues().filter(function (r) { return str_(r[col[COL.klien]]); }).map(function (r) {
+    return { id: str_(r[col[COL.id]]), klien: str_(r[col[COL.klien]]), peringkat: str_(r[col[COL.peringkat]]) };
+  });
+}
+
+// Rancangan dari Telegram (Ayu AI, disahkan Danial): cipta / kemas kini deal + perkara, kemudian jana dokumen.
+var NIAT = { sebutharga: 'quote', invois: 'inv', resit: 'rcpt' };
+function simpanJana_(ss, p) {
+  var kindKey = NIAT[p.niat], K = KIND[kindKey];
+  if (!K) return { ok: false, text: 'Rancangan tidak sah.' };
+  var sh = ss.getSheetByName(AYU.SHEET_DEALS), lastCol = sh.getLastColumn();
+  var head = sh.getRange(1, 1, 1, lastCol).getValues()[0], col = {}; head.forEach(function (h, i) { col[h] = i; });
+  var rowN = p.dealId ? findRow_(ss, p.dealId) : 0;
+  if (p.dealId && !rowN) return { ok: false, text: 'Deal ID "' + p.dealId + '" tidak dijumpai.' };
+  if (kindKey === 'rcpt' && !rowN) return { ok: false, text: 'Resit perlukan deal sedia ada. Nyatakan nama klien atau Deal ID.' };
+  var set = function (h, val) { if (h in col && val !== null && val !== undefined && val !== '') sh.getRange(rowN, col[h] + 1).setValue(val); };
+  var dealId = p.dealId;
+  if (!rowN) {   // deal baru
+    if (!str_(p.klien)) return { ok: false, text: 'Nama klien tiada.' };
+    rowN = firstEmptyRow_(sh, col[COL.klien] + 1);
+    dealId = nextDealId_(sh, col[COL.id] + 1);
+    set(COL.id, dealId); set('Tarikh mula', new Date()); set(COL.klien, str_(p.klien)); set(COL.peringkat, '1 Dihubungi');
+  }
+  set(COL.pic, p.pic); set(COL.tel, p.telefon ? "'" + p.telefon : null); set(COL.emel, p.emel); set(COL.alamat, p.alamat);
+  set(COL.jenis, p.jenis); set(COL.projek, p.projek); set(COL.ringkasan, p.ringkasan); set(COL.tempoh, p.tempohHari);
+  set(COL.maint, p.maintenanceBulanan); set(COL.domain, p.domainTahunan); set(COL.db, p.database);
+  var items = (p.items || []).filter(function (it) { return it && str_(it.perkara); });
+  if (kindKey !== 'rcpt' && items.length) {
+    if (items.length > AYU.MAX_ITEM) return { ok: false, text: 'Maksimum ' + AYU.MAX_ITEM + ' perkara. Gabungkan beberapa perkara.' };
+    writeItems_(ss, dealId, K.label, items);
+    var bina = items.filter(function (it) { return !/domain|maintenance/i.test(it.perkara); })
+      .reduce(function (a, it) { return a + num_(it.qty || 1) * num_(it.harga); }, 0);
+    if (bina > 0) set(COL.kos, bina);
+  }
+  SpreadsheetApp.flush();
+  var ctx = loadRow_(ss, rowN);
+  var pay = kindKey === 'rcpt' ? { amaun: num_(p.bayaranAmaun), kaedah: str_(p.bayaranKaedah) || 'Pindahan bank' } : null;
+  var err = check_(kindKey, ctx, pay);
+  if (err) return { ok: false, text: '⚠️ ' + err + ' (Deal ' + dealId + ' disimpan dalam tracker.)' };
+  var r = generate_(kindKey, ctx, { pay: pay });
+  return {
+    ok: true,
+    text: '✅ ' + K.label + ' ' + r.no + ' siap untuk ' + ctx.deal.klien + ' (' + dealId + ', RM ' + money_(r.total) + ').\nSemak PDF, kemudian forward kepada klien.',
+    file: { name: r.name + '.pdf', base64: Utilities.base64Encode(r.pdf.getBlob().getBytes()) },
+    link: r.pdf.getUrl()
+  };
+}
+
+function firstEmptyRow_(sh, colKlien) {
+  var n = Math.max(sh.getLastRow(), 2), vals = sh.getRange(2, colKlien, n - 1, 1).getValues();
+  for (var i = 0; i < vals.length; i++) if (!str_(vals[i][0])) return i + 2;
+  return n + 1;
+}
+function nextDealId_(sh, colId) {
+  var vals = sh.getRange(2, colId, Math.max(sh.getLastRow() - 1, 1), 1).getValues(), max = 0;
+  vals.forEach(function (r) { var m = /^BL-D-(\d+)$/i.exec(str_(r[0])); if (m) max = Math.max(max, parseInt(m[1], 10)); });
+  return 'BL-D-' + ('00' + (max + 1)).slice(-3);
+}
+// Ganti perkara bagi (dealId, dokumen) dalam tab Item
+function writeItems_(ss, dealId, label, items) {
+  var sh = ss.getSheetByName(AYU.SHEET_ITEM), n = Math.max(sh.getLastRow() - 1, 1);
+  var rows = sh.getRange(2, 1, n, 2).getValues();
+  rows.forEach(function (r, i) { if (str_(r[0]).toUpperCase() === dealId.toUpperCase() && str_(r[1]) === label) sh.getRange(i + 2, 1, 1, 5).clearContent(); });
+  SpreadsheetApp.flush();
+  var colA = sh.getRange(2, 1, Math.max(sh.getLastRow(), 300), 1).getValues(), k = 0;
+  for (var i = 0; i < colA.length && k < items.length; i++) {
+    if (str_(colA[i][0])) continue;
+    var it = items[k++];
+    sh.getRange(i + 2, 1, 1, 5).setValues([[dealId, label, str_(it.perkara), num_(it.qty) || 1, num_(it.harga)]]);
+  }
 }
 
 function dealsText_(ss) {

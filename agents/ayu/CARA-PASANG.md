@@ -128,3 +128,23 @@ Hantar `/deal` kepada RoiBot. Ayu patut balas senarai deal.
 ### Bila kod Ayu dikemas kini
 Selepas tampal `Code.gs` baru: **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**.
 URL kekal sama, tak perlu ubah Vercel.
+
+## Tulis biasa dalam Telegram (Ayu AI, Claude Haiku 5.5)
+
+Selepas `ANTHROPIC_API_KEY` ditambah di Vercel, tulis terus kepada RoiBot tanpa arahan `/`:
+
+- "Buat quotation Kedai Ali, PIC Ali 0123456789, website katalog 800, domain kedaiali.my 60, maintenance 50 sebulan"
+- "Invois 3 Abdul Motor"
+- "Ustaz Yi dah bayar 359 DuitNow"
+
+Ayu tunjuk apa yang dia faham → tekan **✅ Teruskan** → Ayu cipta/kemas kini deal dalam tracker (Deal ID baru auto, contoh BL-D-002),
+isi tab Item, jana PDF dan hantar ke Telegram. Tiada apa disimpan sebelum awak tekan ✅. Rancangan tamat dalam 1 jam.
+
+### Pasang
+1. **console.anthropic.com** → daftar → **Billing**: tambah kredit (minimum ~USD 5) dan tetapkan **had belanja bulanan** (contoh USD 10).
+2. **API Keys → Create Key** (nama: `RoiBot Ayu`). Salin key (bermula `sk-ant-`). Jangan hantar dalam chat.
+3. Vercel → **Environment Variables** → `ANTHROPIC_API_KEY` = key tadi → **Redeploy**.
+4. Kemas kini `Code.gs` Ayu (kod terkini) → Save → **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
+5. Uji: tulis "senarai deal" kepada RoiBot.
+
+Kos: model Claude Haiku 5.5, effort rendah. Anggaran kurang RM0.01 setiap mesej.

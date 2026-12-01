@@ -12,6 +12,8 @@
 import { CONFIG, AGENT_IDS, K, LOG_MAX, JAWAB_TTL, redis, isViewer, body, send, fail, readAll } from "./_lib.js";
 import { tg, tgReady, danialChat, sendTo, webhookSecret, decisionButtons, sendDocTo, ayu } from "./_telegram.js";
 import { leaderId } from "./_rumus.js";
+import { aiReady, fahami, ringkasRancangan } from "./_ayuai.js";
+import crypto from "node:crypto";
 
 const JAWAPAN = { ok: "✅ Setuju", no: "❌ Tolak", later: "🕐 Bincang nanti" };
 const nama = id => ((CONFIG.agent || []).find(a => a.id === id) || {}).nama || id;
@@ -82,6 +84,7 @@ async function onMessage(m) {
   if (text === "/deal") { const r = await ayu({ action: "deals" }); return sendTo(chat, r.text || "Tiada jawapan dari Ayu."); }
   if (JENIS[text]) return ayuPreview(chat, JENIS[text], args);
   if (text === "/bantuan" || text === "/help") return sendTo(chat, BANTUAN);
+  if (!text.startsWith("/") && aiReady()) return ayuAI(chat, m.text.trim());   // mesej biasa → Ayu AI
 
   const all = await readAll();
   if (text === "/laporan") {
@@ -99,6 +102,52 @@ async function onMessage(m) {
   return sendTo(chat, "Arahan: /laporan · /keputusan · /invois · /resit · /sebutharga · /deal · /bantuan");
 }
 
+// ---- Ayu AI: mesej biasa → Claude Haiku 5.5 faham → rancangan → Danial sahkan → Ayu simpan & jana
+const PLAN_TTL = 3600;
+const kPlan = id => `markas:ayu:plan:${id}`;
+async function ayuAI(chat, text) {
+  if (text.length > 2000) return sendTo(chat, "Mesej terlalu panjang. Ringkaskan maklumat deal (klien, perkara, harga).");
+  await tg("sendChatAction", { chat_id: chat, action: "typing" });
+  const senarai = await ayu({ action: "senarai" });
+  const deals = senarai.ok && Array.isArray(senarai.deals) ? senarai.deals : [];
+  let f;
+  try { f = await fahami(text, deals); }
+  catch (e) { console.error("[ayu-ai]", e); return sendTo(chat, "Ayu AI ralat: " + (e.status ? `HTTP ${e.status} ` : "") + (e.message || "").slice(0, 200)); }
+  if (!f.ok) return sendTo(chat, f.text);
+  const p = f.plan;
+  if (p.niat === "senarai") { const r = await ayu({ action: "deals" }); return sendTo(chat, r.text || "Tiada jawapan dari Ayu."); }
+  if (p.niat === "lain" || p.soalan) return sendTo(chat, p.soalan || "Saya boleh bantu buat sebut harga, invois dan resit. Contoh: \"Buat quotation Kedai Ali, website katalog 800, domain 60\".");
+  if (!p.dealId && !(p.items && p.items.length)) return sendTo(chat, "Deal baru perlukan sekurang-kurangnya satu perkara dan harga.");
+  if (p.niat === "resit" && !(p.bayaranAmaun > 0)) return sendTo(chat, "Berapa amaun yang klien bayar?");
+  const id = crypto.randomBytes(6).toString("hex");
+  await redis([["SET", kPlan(id), JSON.stringify(p), "EX", PLAN_TTL]]);
+  return sendTo(chat, ringkasRancangan(p, deals), [[{ text: "✅ Teruskan", callback_data: `p|${id}` }, { text: "❌ Batal", callback_data: "a|x" }]]);
+}
+
+async function onPlanButton(q, id) {
+  const chat = q.message.chat.id;
+  const [raw] = await redis([["GET", kPlan(id)]]);
+  if (!raw) {
+    await tg("answerCallbackQuery", { callback_query_id: q.id, text: "Rancangan dah tamat tempoh. Hantar semula mesej." });
+    return;
+  }
+  await redis([["DEL", kPlan(id)]]);   // elak jana dua kali bila butang ditekan semula
+  await tg("answerCallbackQuery", { callback_query_id: q.id, text: "⏳ Ayu sedang simpan & jana…" });
+  await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n— ⏳ Ayu sedang simpan dalam tracker & jana PDF…` });
+  const r = await ayu({ action: "simpan_jana", plan: JSON.parse(raw) });
+  await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n— ${r.ok ? "✅ Siap" : "⚠️ Gagal"} (${jam()})` });
+  return sendAyuResult(chat, r);
+}
+
+async function sendAyuResult(chat, r) {
+  if (!r.ok) return sendTo(chat, r.text || "Ayu gagal menjana.");
+  if (r.file && r.file.base64) {
+    const d = await sendDocTo(chat, r.file.name, r.file.base64, r.text);
+    if (d && d.ok) return;
+  }
+  return sendTo(chat, r.text + (r.link ? "\n" + r.link : ""));
+}
+
 const BANTUAN = `Arahan RoiBot
 /laporan — laporan harian Nadi
 /keputusan — perkara perlu keputusan
@@ -106,6 +155,11 @@ const BANTUAN = `Arahan RoiBot
 /resit BL-D-001 359 DuitNow — rekod bayaran RM359 & jana resit
 /sebutharga BL-D-001 — Ayu jana sebut harga
 /deal — senarai deal belum dibayar penuh
+
+Atau tulis biasa, contoh:
+"Buat quotation Kedai Ali, website katalog 800, domain kedaiali.my 60, maintenance 50 sebulan"
+"Invois 3 Abdul Motor"
+"Ustaz Yi dah bayar 359 DuitNow"
 
 Ayu tunjuk butiran dahulu. Tekan ✅ Jana untuk dapat PDF. Ayu tidak hantar apa-apa kepada klien.`;
 
@@ -137,19 +191,14 @@ async function onAyuButton(q, parts) {
   await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n— ⏳ Ayu sedang menjana PDF…` });
   const r = await ayu({ action: "jana", jenis, dealId, amaun, kaedah });
   await tg("editMessageText", { chat_id: chat, message_id: q.message.message_id, text: `${q.message.text}\n\n— ${r.ok ? "✅ Siap" : "⚠️ Gagal"} (${jam()})` });
-  if (!r.ok) return sendTo(chat, r.text || "Ayu gagal menjana.");
-  if (r.file && r.file.base64) {
-    const d = await sendDocTo(chat, r.file.name, r.file.base64, r.text);
-    if (d && d.ok) return;
-  }
-  return sendTo(chat, r.text + (r.link ? "\n" + r.link : ""));
+  return sendAyuResult(chat, r);
 }
 
 async function onButton(q) {
   const chat = String(q.message && q.message.chat.id), parts = String(q.data || "").split("|"), [kind, id, ans] = parts;
-  if (kind === "a") {
+  if (kind === "a" || kind === "p") {
     if (chat !== danialChat()) return tg("answerCallbackQuery", { callback_query_id: q.id, text: "Hanya Danial boleh guna Ayu." });
-    return onAyuButton(q, parts);
+    return kind === "p" ? onPlanButton(q, parts[1]) : onAyuButton(q, parts);
   }
   if (chat !== danialChat() || kind !== "d" || !AGENT_IDS.has(id) || !JAWAPAN[ans]) {
     return tg("answerCallbackQuery", { callback_query_id: q.id, text: "Hanya Danial boleh buat keputusan." });
