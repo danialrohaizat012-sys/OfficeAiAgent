@@ -1,13 +1,13 @@
 // Ayu faham bahasa biasa (Claude Haiku 5.5): tukar mesej Danial di Telegram kepada rancangan berstruktur.
 // Rancangan ditunjuk kepada Danial dahulu; tiada apa disimpan atau dijana sehingga Danial tekan ✅.
-// Rahsia: ANTHROPIC_API_KEY di Vercel (bukan dalam kod). Fail bermula "_" tidak jadi laluan API.
+// Panggilan Claude lalu api/_claude.js (satu akaun, bajet & had harian dikuatkuasakan).
 
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
+import { tanyaClaude, aiReady } from "./_claude.js";
+export { aiReady };
 export const MODEL = "claude-haiku-5-5";
-export const aiReady = () => !!process.env.ANTHROPIC_API_KEY;
 
 const Item = z.object({
   perkara: z.string().describe("Nama perkara seperti dalam dokumen, contoh 'Pembinaan website katalog' atau 'Domain kedaiali.my (1 tahun)'"),
@@ -50,15 +50,16 @@ Peraturan:
 
 // text: mesej Danial. deals: [{ id, klien, peringkat }] dari Ayu (untuk padankan nama klien).
 export async function fahami(text, deals = []) {
-  const client = new Anthropic();
   const senarai = deals.length ? deals.map(d => `${d.id || "(tiada ID)"} · ${d.klien} · ${d.peringkat || "-"}`).join("\n") : "(tiada deal)";
-  const res = await client.messages.parse({
+  const r = await tanyaClaude("ayu", {
     model: MODEL,
     max_tokens: 4000,
     output_config: { effort: "low", format: zodOutputFormat(Rancangan) },
     system: SYSTEM,
     messages: [{ role: "user", content: `SENARAI DEAL:\n${senarai}\n\nMESEJ DANIAL:\n${text}` }],
   });
+  if (!r.ok) return { ok: false, text: r.text };
+  const res = r.res;
   if (res.stop_reason === "refusal") return { ok: false, text: "Ayu tak dapat proses mesej ini. Cuba tulis semula dengan lebih ringkas." };
   if (!res.parsed_output) return { ok: false, text: "Ayu tak faham mesej ini. Cuba lagi, atau guna /bantuan." };
   return { ok: true, plan: res.parsed_output, usage: res.usage };

@@ -148,3 +148,10 @@ isi tab Item, jana PDF dan hantar ke Telegram. Tiada apa disimpan sebelum awak t
 5. Uji: tulis "senarai deal" kepada RoiBot.
 
 Kos: model Claude Haiku 5.5, effort rendah. Anggaran kurang RM0.01 setiap mesej.
+
+### Kawalan kos (semua staf AI berkongsi satu akaun)
+- Semua staf AI ROI Resources guna **satu** `ANTHROPIC_API_KEY` di Vercel. Satu bil.
+- Markas hadkan sendiri: **USD 5 sebulan** dan **150 panggilan sehari** (lalai). Bila dicapai, AI berhenti dan RoiBot maklumkan.
+  Ubah dengan Environment Variable `AI_BAJET_USD` dan `AI_HAD_HARIAN` di Vercel (kemudian Redeploy).
+- `/kos` dalam RoiBot: kos bulan ini ikut staf.
+- Lapisan terakhir: had belanja bulanan di console.anthropic.com (Settings → Limits).

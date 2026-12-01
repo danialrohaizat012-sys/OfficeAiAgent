@@ -13,6 +13,7 @@ import { CONFIG, AGENT_IDS, K, LOG_MAX, JAWAB_TTL, redis, isViewer, body, send, 
 import { tg, tgReady, danialChat, sendTo, webhookSecret, decisionButtons, sendDocTo, ayu } from "./_telegram.js";
 import { leaderId } from "./_rumus.js";
 import { aiReady, fahami, ringkasRancangan } from "./_ayuai.js";
+import { laporanKos } from "./_claude.js";
 import crypto from "node:crypto";
 
 const JAWAPAN = { ok: "✅ Setuju", no: "❌ Tolak", later: "🕐 Bincang nanti" };
@@ -64,6 +65,7 @@ async function setup(req, res) {
       { command: "resit", description: "Ayu: resit, cth /resit BL-D-001 359 DuitNow" },
       { command: "sebutharga", description: "Ayu: sebut harga, cth /sebutharga BL-D-002" },
       { command: "deal", description: "Ayu: senarai deal belum dibayar" },
+      { command: "kos", description: "Kos AI bulan ini (semua staf)" },
     ] });
     const me = await tg("getMe", {});
     if (!me.ok) return send(res, 400, { ok: false, ralat: "Token Telegram ditolak (" + (me.description || "tidak sah") + "). Salin semula token dari @BotFather ke TELEGRAM_BOT_TOKEN, Redeploy." });
@@ -84,6 +86,7 @@ async function onMessage(m) {
   if (text === "/deal") { const r = await ayu({ action: "deals" }); return sendTo(chat, r.text || "Tiada jawapan dari Ayu."); }
   if (JENIS[text]) return ayuPreview(chat, JENIS[text], args);
   if (text === "/bantuan" || text === "/help") return sendTo(chat, BANTUAN);
+  if (text === "/kos") return sendTo(chat, await laporanKos());
   if (!text.startsWith("/") && aiReady()) return ayuAI(chat, m.text.trim());   // mesej biasa → Ayu AI
 
   const all = await readAll();
@@ -155,6 +158,7 @@ const BANTUAN = `Arahan RoiBot
 /resit BL-D-001 359 DuitNow — rekod bayaran RM359 & jana resit
 /sebutharga BL-D-001 — Ayu jana sebut harga
 /deal — senarai deal belum dibayar penuh
+/kos — kos AI bulan ini (semua staf)
 
 Atau tulis biasa, contoh:
 "Buat quotation Kedai Ali, website katalog 800, domain kedaiali.my 60, maintenance 50 sebulan"
