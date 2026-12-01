@@ -50,9 +50,9 @@ var NEW_COLS = [COL.projek, COL.ringkasan, COL.emel, COL.alamat, COL.tempoh, COL
 var ITEM_HEAD = ['Deal ID', 'Dokumen', 'Perkara', 'Qty', 'Harga seunit (RM)', 'Amaun (RM)'];
 
 var KIND = {
-  quote: { label: 'Sebut harga', prefix: 'BL-Q', noCol: COL.noQ, dateCol: COL.tarikhQ, linkCol: COL.linkQ, tplKey: 'TPL_QUOTE', tplName: AYU.TEMPLATE_QUOTE, stage: '4 Quotation dihantar' },
-  inv:   { label: 'Invois',      prefix: 'BL-INV', noCol: COL.noInv, dateCol: COL.tarikhInv, linkCol: COL.linkInv, tplKey: 'TPL_INV', tplName: AYU.TEMPLATE_INV, stage: '7 Siap & diserah' },
-  rcpt:  { label: 'Resit',       prefix: 'BL-R',   noCol: COL.noR,   dateCol: null,          linkCol: COL.linkR,   tplKey: 'TPL_RCPT', tplName: AYU.TEMPLATE_RCPT, stage: '8 Dibayar' }
+  quote: { label: 'Sebut harga', prefix: 'BL-Q', mula: 51, noCol: COL.noQ, dateCol: COL.tarikhQ, linkCol: COL.linkQ, tplKey: 'TPL_QUOTE', tplName: AYU.TEMPLATE_QUOTE, stage: '4 Quotation dihantar' },
+  inv:   { label: 'Invois',      prefix: 'BL-INV', mula: 50, noCol: COL.noInv, dateCol: COL.tarikhInv, linkCol: COL.linkInv, tplKey: 'TPL_INV', tplName: AYU.TEMPLATE_INV, stage: '7 Siap & diserah' },
+  rcpt:  { label: 'Resit',       prefix: 'BL-R',   mula: 50, noCol: COL.noR,   dateCol: null,          linkCol: COL.linkR,   tplKey: 'TPL_RCPT', tplName: AYU.TEMPLATE_RCPT, stage: '8 Dibayar' }
 };
 
 // ---------------------------------------------------------------- menu
@@ -215,7 +215,7 @@ function docNumber_(kindKey, ctx, pay, now) {
   if (no && !(kindKey === 'rcpt' && pay && ctx.deal.dibayar > 0)) return { no: no, reuse: true };
   var sh = ctx.sh, year = Utilities.formatDate(now, AYU.TZ, 'yyyy');
   var vals = sh.getRange(2, ctx.col[K.noCol] + 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().map(function (r) { return r[0]; });
-  return { no: nextNumber_(K.prefix, year, vals), reuse: false };
+  return { no: nextNumber_(K.prefix, year, vals, K.mula), reuse: false };
 }
 
 // Jana dokumen untuk satu baris. pay (resit dari Telegram) = { amaun, kaedah }: ditambah pada Jumlah dibayar.
@@ -484,8 +484,9 @@ function itemsFor_(ss, d, label) {
   return out;
 }
 
-function nextNumber_(prefix, year, values) {
-  var re = new RegExp('^' + prefix + '-' + year + '-(\\d+)$'), max = 0;
+// Nombor seterusnya = terbesar + 1, tetapi tidak kurang daripada `mula` (Danial: sebut harga mula 051, invois & resit 050).
+function nextNumber_(prefix, year, values, mula) {
+  var re = new RegExp('^' + prefix + '-' + year + '-(\\d+)$'), max = (mula || 1) - 1;
   values.forEach(function (x) { var m = re.exec(String(x).trim()); if (m) max = Math.max(max, parseInt(m[1], 10)); });
   return prefix + '-' + year + '-' + ('00' + (max + 1)).slice(-3);
 }
