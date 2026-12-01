@@ -102,7 +102,9 @@ async function onMessage(m) {
     for (const [id, s] of open.slice(0, 8)) await sendTo(chat, `⚠️ ${nama(id)}\n\n${s.keputusan}`, decisionButtons(id));
     return;
   }
-  return sendTo(chat, "Arahan: /laporan · /keputusan · /invois · /resit · /sebutharga · /deal · /bantuan");
+  // "/senarai deal" dsb. (arahan tak dikenali + ayat) → anggap mesej biasa untuk Ayu AI
+  if (aiReady() && args.length) return ayuAI(chat, m.text.trim().replace(/^\/(\S*)/, "$1"));
+  return sendTo(chat, "Arahan: /laporan · /keputusan · /invois · /resit · /sebutharga · /deal · /kos · /bantuan\nAtau tulis biasa (tanpa /), contoh: senarai deal");
 }
 
 // ---- Ayu AI: mesej biasa → Claude Haiku 5.5 faham → rancangan → Danial sahkan → Ayu simpan & jana
